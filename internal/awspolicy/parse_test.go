@@ -145,5 +145,6 @@ func FuzzParse(f *testing.F) {
 		default:
 			t.Fatalf("verdict %q", ev.Verdict)
 		}
+		Describe(p, "")
 	})
 }
