@@ -1,0 +1,88 @@
+version: 2
+
+project_name: saysno
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: saysno
+    binary: saysno
+    main: ./
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w
+      - -X main.version={{ .Version }}
+
+archives:
+  - formats:
+      - tar.gz
+    name_template: "{{ .ProjectName }}-{{ .Version }}-{{ .Os }}-{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: "{{ .ProjectName }}-{{ .Version }}-checksums.txt"
+
+release:
+  prerelease: auto
+  replace_existing_artifacts: true
+
+homebrew_casks:
+  - name: saysno
+    # Without the tap token (a repo secret) the release goes out without the cask.
+    skip_upload: '{{ if eq .Env.HOMEBREW_TAP_GITHUB_TOKEN "" }}true{{ end }}'
+    binaries:
+      - saysno
+    # Unsigned binary: Gatekeeper deletes a quarantined copy on first run.
+    custom_block: |
+      postflight_steps do
+        on_macos do
+          run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ "{{" }}staged_path{{ "}}" }}/saysno"]
+        end
+      end
+    homepage: "https://github.com/dyokto/saysno"
+    description: "Explains why a cloud provider refused a federated OIDC token"
+    repository:
+      owner: kanywst
+      name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Casks
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+    commit_msg_template: "chore(cask): {{ .ProjectName }} {{ .Tag }}"
+
+sboms:
+  - artifacts: archive
+
+# cosign 3.x writes a single Sigstore bundle instead of .sig + .pem.
+signs:
+  - cmd: cosign
+    signature: "${artifact}.sigstore.json"
+    args:
+      - "sign-blob"
+      - "--bundle=${signature}"
+      - "${artifact}"
+      - "--yes"
+    artifacts: checksum
+    output: true
+
+nfpms:
+  - maintainer: kanywst
+    description: "Explains why a cloud provider refused a federated OIDC token"
+    homepage: https://github.com/dyokto/saysno
+    license: Apache-2.0
+    formats:
+      - deb
+      - rpm
