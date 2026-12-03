@@ -13,6 +13,8 @@ AWS answers only `Not authorized to perform sts:AssumeRoleWithWebIdentity`, and 
 
 ## Install
 
+The [quick start](docs/quickstart.md) goes from install to one refused and one accepted token. Docs site: <https://dyokto.github.io/saysno/>.
+
 ```bash
 go install github.com/dyokto/saysno@latest
 ```
@@ -47,6 +49,7 @@ likely fix
 
 ## Documentation
 
+- [docs/quickstart.md](docs/quickstart.md): install, then one refused and one accepted token, offline
 - [docs/usage.md](docs/usage.md): inputs, flags, running it in GitHub Actions, full example output, and what is not checked
 - [docs/how-it-decides.md](docs/how-it-decides.md): the AWS and Entra evaluation rules
 - [SPEC-MAP.md](SPEC-MAP.md): specifications and deviations
