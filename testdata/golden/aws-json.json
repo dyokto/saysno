@@ -1,0 +1,134 @@
+{
+  "schema": "saysno.result/v1",
+  "saysno_version": "test",
+  "verdict": "denied",
+  "reason": "no Allow statement matches the token (implicit deny)",
+  "token": {
+    "kind": "github-actions",
+    "issuer": "https://token.actions.githubusercontent.com",
+    "subject": "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main",
+    "subject_form": "immutable",
+    "audience": [
+      "sts.amazonaws.com"
+    ],
+    "expires": "2100-01-01T00:00:00Z",
+    "alg": "EdDSA",
+    "kid": "saysno-fixture-1",
+    "highlights": {
+      "actor": "octocat",
+      "actor_id": "583231",
+      "event_name": "push",
+      "job_workflow_ref": "octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main",
+      "ref": "refs/heads/main",
+      "ref_type": "branch",
+      "repository": "octo-org/deploy-app",
+      "repository_id": "2000002",
+      "repository_owner": "octo-org",
+      "repository_owner_id": "1000001",
+      "workflow_ref": "octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main"
+    }
+  },
+  "signature": {
+    "verified": false,
+    "checked": false,
+    "note": "pass --verify-jwks <url|file> to check it; the verdict below assumes the signature is valid"
+  },
+  "target": {
+    "type": "aws-trust-policy",
+    "source": "testdata/aws/trust-name-form.json",
+    "detail": "1 statement(s); evaluated for sts:AssumeRoleWithWebIdentity"
+  },
+  "preconditions": [
+    {
+      "kind": "time",
+      "label": "exp",
+      "expected": [
+        "before 2100-01-01T00:00:00Z"
+      ],
+      "actual": [
+        "2026-12-03T09:01:00Z"
+      ],
+      "status": "pass"
+    },
+    {
+      "kind": "time",
+      "label": "nbf",
+      "expected": [
+        "on or after 2026-12-03T08:59:55Z"
+      ],
+      "actual": [
+        "2026-12-03T09:01:00Z"
+      ],
+      "status": "pass"
+    }
+  ],
+  "groups": [
+    {
+      "name": "Statement[0] GitHubDeploy",
+      "effect": "Allow",
+      "status": "fail",
+      "checks": [
+        {
+          "kind": "principal",
+          "label": "Principal.Federated",
+          "expected": [
+            "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+          ],
+          "actual": [
+            "arn:aws:iam::<account>:oidc-provider/token.actions.githubusercontent.com"
+          ],
+          "status": "pass"
+        },
+        {
+          "kind": "action",
+          "label": "Action",
+          "expected": [
+            "sts:AssumeRoleWithWebIdentity"
+          ],
+          "actual": [
+            "sts:AssumeRoleWithWebIdentity"
+          ],
+          "status": "pass"
+        },
+        {
+          "kind": "condition",
+          "label": "StringEquals token.actions.githubusercontent.com:aud",
+          "operator": "StringEquals",
+          "key": "token.actions.githubusercontent.com:aud",
+          "expected": [
+            "sts.amazonaws.com"
+          ],
+          "actual": [
+            "sts.amazonaws.com"
+          ],
+          "status": "pass"
+        },
+        {
+          "kind": "condition",
+          "label": "StringLike token.actions.githubusercontent.com:sub",
+          "operator": "StringLike",
+          "key": "token.actions.githubusercontent.com:sub",
+          "expected": [
+            "repo:octo-org/deploy-app:ref:refs/heads/main"
+          ],
+          "actual": [
+            "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main"
+          ],
+          "status": "fail"
+        }
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "kind": "immutable_sub",
+      "message": "The token's sub uses GitHub's immutable-ID form (repo:octo-org@1000001/deploy-app@2000002:...), but the trust pattern \"repo:octo-org/deploy-app:ref:refs/heads/main\" uses the name form. Repositories created, renamed or transferred after 2026-07-15 (or opted in) send the immutable form, so name-based patterns stop matching.",
+      "suggestion": "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main"
+    }
+  ],
+  "not_checked": [
+    "that an IAM OIDC provider for token.actions.githubusercontent.com exists in the role's account and lists \"sts.amazonaws.com\" among its client IDs (audiences)",
+    "resource control policies (RCPs) and the role's other settings; an RCP can deny sts:AssumeRoleWithWebIdentity",
+    "the token signature (no --verify-jwks)"
+  ]
+}

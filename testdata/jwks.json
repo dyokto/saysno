@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "alg": "EdDSA",
+      "crv": "Ed25519",
+      "kid": "saysno-fixture-1",
+      "kty": "OKP",
+      "use": "sig",
+      "x": "rIB3d9-iO1HLHIA1qRdbLo3Qeysn0KVeZU-0X8rYN64"
+    }
+  ]
+}

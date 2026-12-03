@@ -1,0 +1,43 @@
+token  kubernetes  alg EdDSA  kid saysno-fixture-1
+  iss  https://oidc.eks.us-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE
+  sub  system:serviceaccount:payments:api
+  aud  sts.amazonaws.com
+  kubernetes.io/namespace       payments
+  kubernetes.io/pod             api-7d9c6b5f4-abcde
+  kubernetes.io/serviceaccount  api
+signature  NOT VERIFIED  pass --verify-jwks <url|file> to check it; the verdict below assumes the signature is valid
+target  aws-trust-policy  testdata/aws/trust-eks.json
+  1 statement(s); evaluated for sts:AssumeRoleWithWebIdentity
+
+token checks
+  PASS     exp
+           actual    "2026-12-03T09:01:00Z"
+  PASS     nbf
+           actual    "2026-12-03T09:01:00Z"
+
+Statement[0]  Allow  does not apply
+  PASS     Principal.Federated
+           expected  "arn:aws:iam::111122223333:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE"
+           actual    "arn:aws:iam::<account>:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE"
+  PASS     Action
+           actual    "sts:AssumeRoleWithWebIdentity"
+  PASS     StringEquals oidc.eks.us-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE:aud
+           actual    "sts.amazonaws.com"
+  FAIL     StringEquals oidc.eks.us-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE:sub
+           expected  "system:serviceaccount:payment:api"
+           actual    "system:serviceaccount:payments:api"
+
+verdict  DENIED  no Allow statement matches the token (implicit deny)
+
+likely fix
+  1. sub differs at segment 3: pattern "payment", token "payments". Kubernetes
+     service account subjects are system:serviceaccount:<namespace>:<name>.
+
+not checked (outside the inputs)
+  - that an IAM OIDC provider for
+    oidc.eks.us-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE exists
+    in the role's account and lists "sts.amazonaws.com" among its client IDs
+    (audiences)
+  - resource control policies (RCPs) and the role's other settings; an RCP can
+    deny sts:AssumeRoleWithWebIdentity
+  - the token signature (no --verify-jwks)

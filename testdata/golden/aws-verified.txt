@@ -1,0 +1,48 @@
+token  github-actions  alg EdDSA  kid saysno-fixture-1
+  iss  https://token.actions.githubusercontent.com
+  sub  repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main  (immutable-ID form)
+  aud  sts.amazonaws.com
+  actor                octocat
+  actor_id             583231
+  event_name           push
+  job_workflow_ref     octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main
+  ref                  refs/heads/main
+  ref_type             branch
+  repository           octo-org/deploy-app
+  repository_id        2000002
+  repository_owner     octo-org
+  repository_owner_id  1000001
+  workflow_ref         octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main
+signature  verified  kid saysno-fixture-1
+target  aws-trust-policy  testdata/aws/trust-immutable.json
+  1 statement(s); evaluated for sts:AssumeRoleWithWebIdentity
+
+token checks
+  PASS     exp
+           actual    "2026-12-03T09:01:00Z"
+  PASS     nbf
+           actual    "2026-12-03T09:01:00Z"
+  PASS     signature (EdDSA)
+           actual    "kid saysno-fixture-1"
+
+Statement[0] GitHubDeploy  Allow  applies
+  PASS     Principal.Federated
+           expected  "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+           actual    "arn:aws:iam::<account>:oidc-provider/token.actions.githubusercontent.com"
+  PASS     Action
+           actual    "sts:AssumeRoleWithWebIdentity"
+  PASS     StringEquals token.actions.githubusercontent.com:aud
+           actual    "sts.amazonaws.com"
+  PASS     StringEquals token.actions.githubusercontent.com:repository_id
+           actual    "2000002"
+  PASS     StringEquals token.actions.githubusercontent.com:sub
+           actual    "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main"
+
+verdict  ALLOWED  an Allow statement matches and no Deny statement does
+
+not checked (outside the inputs)
+  - that an IAM OIDC provider for token.actions.githubusercontent.com exists in
+    the role's account and lists "sts.amazonaws.com" among its client IDs
+    (audiences)
+  - resource control policies (RCPs) and the role's other settings; an RCP can
+    deny sts:AssumeRoleWithWebIdentity

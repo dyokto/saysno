@@ -1,0 +1,10 @@
+policy  testdata/aws/trust-immutable.json
+issuer  token.actions.githubusercontent.com
+
+Statement[0] GitHubDeploy accepts tokens from token.actions.githubusercontent.com
+  audience  sts.amazonaws.com
+  subject   repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main StringEquals: exactly repository octo-org/deploy-app (pinned by ID), branch main
+  and       StringEquals token.actions.githubusercontent.com:repository_id "2000002"
+
+findings
+  none

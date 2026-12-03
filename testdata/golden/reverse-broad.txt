@@ -1,0 +1,25 @@
+policy  testdata/aws/trust-broad.json
+
+Statement[0] OrgWide accepts tokens from token.actions.githubusercontent.com
+  audience  any (no aud condition)
+  subject   repo:octo-org/*                                  StringLike: every repository of octo-org, any branch, tag, pull request or environment
+
+Statement[1] Staging accepts tokens from token.actions.githubusercontent.com
+  audience  sts.amazonaws.com
+  subject   repo:octo-org/staging-*:ref:refs/heads/main      StringEquals: exactly this text; * and ? are not wildcards under StringEquals
+  and       StringEquals token.actions.githubusercontent.com:repository_owner "octo-org"
+
+Statement[2] Anything accepts tokens from token.actions.githubusercontent.com
+  audience  any (no aud condition)
+  subject   repo:*:ref:refs/heads/main                       ForAllValues:StringLike: subjects matching "repo:*:ref:refs/heads/main"
+
+findings
+  CRITICAL Statement[2] Anything: sub pattern "repo:*:ref:refs/heads/main" matches repositories of every GitHub owner.
+  HIGH     Statement[0] OrgWide: sub pattern "repo:octo-org/*" accepts every repository of octo-org, including repositories created later, on any branch, tag, environment or pull_request run.
+  HIGH     Statement[2] Anything: ForAllValues:StringLike on the single-valued key token.actions.githubusercontent.com:sub: ForAllValues is true when the key is missing, and AWS advises against set operators on single-valued keys. Use StringLike.
+  MEDIUM   Statement[0] OrgWide: No condition on aud: any audience the IAM OIDC provider lists as a client ID is accepted.
+  MEDIUM   Statement[0] OrgWide: Name-based GitHub subjects (repo:octo-org/*) without a repository_id or repository_owner_id condition. A deleted or renamed owner name can be registered by someone else, and repositories created, renamed or transferred after 2026-07-15 send the immutable form repo:OWNER@ID/REPO@ID:..., which these patterns do not match.
+  MEDIUM   Statement[1] Staging: token.actions.githubusercontent.com:repository_owner is not a key AWS populates for this provider, so StringEquals can never be true (or, if negated, is always true).
+  MEDIUM   Statement[1] Staging: StringEquals "repo:octo-org/staging-*:ref:refs/heads/main": StringEquals compares * and ? literally, so this value only matches a subject that contains those characters. Use StringLike.
+  MEDIUM   Statement[1] Staging: Name-based GitHub subjects (repo:octo-org/staging-*:ref:refs/heads/main) without a repository_id or repository_owner_id condition. A deleted or renamed owner name can be registered by someone else, and repositories created, renamed or transferred after 2026-07-15 send the immutable form repo:OWNER@ID/REPO@ID:..., which these patterns do not match.
+  MEDIUM   Statement[2] Anything: No condition on aud: any audience the IAM OIDC provider lists as a client ID is accepted.

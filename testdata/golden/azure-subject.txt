@@ -1,0 +1,52 @@
+token  github-actions  alg EdDSA  kid saysno-fixture-1
+  iss  https://token.actions.githubusercontent.com
+  sub  repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main  (immutable-ID form)
+  aud  api://AzureADTokenExchange
+  actor                octocat
+  actor_id             583231
+  event_name           push
+  job_workflow_ref     octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main
+  ref                  refs/heads/main
+  ref_type             branch
+  repository           octo-org/deploy-app
+  repository_id        2000002
+  repository_owner     octo-org
+  repository_owner_id  1000001
+  workflow_ref         octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main
+signature  NOT VERIFIED  pass --verify-jwks <url|file> to check it; the verdict below assumes the signature is valid
+target  azure-federated-credential  testdata/azure/fic-subject.json
+  1 credential(s); any one matching is enough
+
+token checks
+  PASS     exp
+           actual    "2026-12-03T09:01:00Z"
+  PASS     nbf
+           actual    "2026-12-03T09:01:00Z"
+
+Credential[0] github-main  does not apply
+  PASS     issuer
+           actual    "https://token.actions.githubusercontent.com"
+  PASS     audiences
+           actual    "api://AzureADTokenExchange"
+  FAIL     subject
+           expected  "repo:octo-org/deploy-app:ref:refs/heads/main"
+           actual    "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main"
+
+verdict  DENIED  no federated identity credential matches the token
+
+likely fix
+  1. Credential[0] github-main: subject does not match; Entra reports
+     AADSTS700213 (no matching federated identity record for the assertion
+     subject).
+  2. The token's sub uses GitHub's immutable-ID form
+     (repo:octo-org@1000001/deploy-app@2000002:...), but the trust pattern
+     "repo:octo-org/deploy-app:ref:refs/heads/main" uses the name form.
+     Repositories created, renamed or transferred after 2026-07-15 (or opted in)
+     send the immutable form, so name-based patterns stop matching.
+     try: repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main
+
+not checked (outside the inputs)
+  - that the application or user-assigned managed identity the client asked for
+    is the one these credentials belong to
+  - Conditional Access for workload identities and other tenant policies
+  - the token signature (no --verify-jwks)
