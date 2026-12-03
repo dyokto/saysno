@@ -27,7 +27,7 @@ CI runs the same, plus a GoReleaser snapshot build.
 
 ## Sign-off (DCO)
 
-Every commit must be signed off under the [Developer Certificate of Origin](https://developercertificate.org/): commit with `git commit -s`. Pull requests with commits that lack a `Signed-off-by` line are not merged.
+Every commit must be signed off under the [Developer Certificate of Origin](https://developercertificate.org/): commit with `git commit -s`. CI rejects a pull request with a commit that lacks a `Signed-off-by` line.
 
 ## What gets merged
 
