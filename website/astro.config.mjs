@@ -7,10 +7,12 @@ import site from './site.config.mjs';
 import { sidebar } from './scripts/pages.mjs';
 
 const origin = `https://${site.owner}.github.io`;
+// Served at /<name>/ unless the project keeps another page there (y509 keeps its landing page).
+const base = site.base ?? `/${site.name}`;
 
 export default defineConfig({
   site: origin,
-  base: `/${site.name}`,
+  base,
   trailingSlash: 'always',
   // Keep the whitespace between inline elements and text that ends a line.
   compressHTML: false,
@@ -26,10 +28,10 @@ export default defineConfig({
       },
       favicon: '/favicon.svg',
       head: [
-        { tag: 'meta', attrs: { property: 'og:image', content: `${origin}/${site.name}/og.png` } },
+        { tag: 'meta', attrs: { property: 'og:image', content: `${origin}${base}/og.png` } },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary' } },
-        { tag: 'link', attrs: { rel: 'alternate', type: 'text/markdown', href: `/${site.name}/llms.txt`, title: 'llms.txt' } },
-        { tag: 'script', attrs: { src: `/${site.name}/site.js`, defer: true } },
+        { tag: 'link', attrs: { rel: 'alternate', type: 'text/markdown', href: `${base}/llms.txt`, title: 'llms.txt' } },
+        { tag: 'script', attrs: { src: `${base}/site.js`, defer: true } },
       ],
       social: [{ icon: 'github', label: 'GitHub', href: `https://github.com/${site.owner}/${site.name}` }],
       customCss: [
