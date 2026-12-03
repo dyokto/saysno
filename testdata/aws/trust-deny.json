@@ -1,0 +1,35 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowDeployRepo",
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:repository_id": "2000002"
+        },
+        "StringLike": {
+          "token.actions.githubusercontent.com:sub": "repo:octo-org@1000001/deploy-app@2000002:*"
+        }
+      }
+    },
+    {
+      "Sid": "OnlyReleaseBots",
+      "Effect": "Deny",
+      "Principal": {
+        "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringNotEquals": {
+          "token.actions.githubusercontent.com:actor_id": ["49699333", "41898282"]
+        }
+      }
+    }
+  ]
+}

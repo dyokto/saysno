@@ -1,0 +1,11 @@
+{
+  "Role": {
+    "Path": "/",
+    "RoleName": "deploy-app",
+    "RoleId": "AROAEXAMPLEEXAMPLE001",
+    "Arn": "arn:aws:iam::111122223333:role/deploy-app",
+    "CreateDate": "2026-11-30T10:00:00+00:00",
+    "AssumeRolePolicyDocument": "%7B%22Version%22%3A%222012-10-17%22%2C%22Statement%22%3A%5B%7B%22Sid%22%3A%22GitHubDeploy%22%2C%22Effect%22%3A%22Allow%22%2C%22Principal%22%3A%7B%22Federated%22%3A%22arn%3Aaws%3Aiam%3A%3A111122223333%3Aoidc-provider%2Ftoken.actions.githubusercontent.com%22%7D%2C%22Action%22%3A%22sts%3AAssumeRoleWithWebIdentity%22%2C%22Condition%22%3A%7B%22StringEquals%22%3A%7B%22token.actions.githubusercontent.com%3Aaud%22%3A%22sts.amazonaws.com%22%2C%22token.actions.githubusercontent.com%3Asub%22%3A%22repo%3Aocto-org%401000001%2Fdeploy-app%402000002%3Aref%3Arefs%2Fheads%2Fmain%22%2C%22token.actions.githubusercontent.com%3Arepository_id%22%3A%222000002%22%7D%7D%7D%5D%7D",
+    "MaxSessionDuration": 3600
+  }
+}
