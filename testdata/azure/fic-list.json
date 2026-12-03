@@ -1,0 +1,23 @@
+{
+  "@odata.context": "https://graph.microsoft.com/beta/$metadata#applications('00000000-0000-0000-0000-000000000000')/federatedIdentityCredentials",
+  "value": [
+    {
+      "id": "22222222-2222-2222-2222-222222222222",
+      "name": "gitlab-main",
+      "issuer": "https://gitlab.com",
+      "subject": "project_path:octo-group/infra:ref_type:branch:ref:main",
+      "audiences": ["api://AzureADTokenExchange"]
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333333",
+      "name": "github-immutable",
+      "issuer": "https://token.actions.githubusercontent.com",
+      "subject": null,
+      "audiences": ["api://AzureADTokenExchange"],
+      "claimsMatchingExpression": {
+        "value": "claims['sub'] matches 'repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/*' and claims['repository_owner_id'] eq '1000001'",
+        "languageVersion": 1
+      }
+    }
+  ]
+}

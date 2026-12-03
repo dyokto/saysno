@@ -1,0 +1,12 @@
+{
+  "audiences": [
+    "api://AzureADTokenExchange"
+  ],
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/deploy-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/deploy-id/federatedIdentityCredentials/github-main",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "name": "github-main",
+  "resourceGroup": "deploy-rg",
+  "subject": "repo:octo-org/deploy-app:ref:refs/heads/main",
+  "systemData": null,
+  "type": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials"
+}

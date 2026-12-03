@@ -1,0 +1,15 @@
+{
+  "@odata.context": "https://graph.microsoft.com/beta/$metadata#applications('00000000-0000-0000-0000-000000000000')/federatedIdentityCredentials/$entity",
+  "id": "11111111-1111-1111-1111-111111111111",
+  "name": "github-any-branch",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": null,
+  "description": "deploy-app, any branch",
+  "audiences": [
+    "api://AzureADTokenExchange"
+  ],
+  "claimsMatchingExpression": {
+    "value": "claims['sub'] matches 'repo:octo-org/deploy-app:ref:refs/heads/*' and claims['repository_id'] eq '2000002'",
+    "languageVersion": 1
+  }
+}
