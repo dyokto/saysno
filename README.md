@@ -10,6 +10,11 @@ Tells you why the cloud said no to your federated OIDC token. Give `saysno` the 
 
 AWS answers only `Not authorized to perform sts:AssumeRoleWithWebIdentity`, and Entra's `AADSTS700213` does not say which part of a flexible credential failed. `saysno` works offline and sends nothing to AWS or Azure.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="demo/demo-dark.gif">
+  <img alt="saysno check on a GitHub Actions token whose sub is in the immutable-ID form: the name-form AWS trust policy fails on sub, saysno says DENIED and prints the pattern to use; with the fixed policy every check passes and the verdict is ALLOWED" src="demo/demo-light.gif" width="800">
+</picture>
+
 > [!IMPORTANT]
 > saysno is pre-alpha. A check it cannot evaluate is reported as "cannot evaluate", never as allowed. Flags and output may change.
 
