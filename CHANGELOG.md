@@ -2,6 +2,10 @@
 
 All notable changes are listed here. Before 1.0, breaking changes bump the minor version and are listed first.
 
+## Unreleased
+
+- Entra: a GitLab flexible credential must match `project_id` as well as `sub`. Without it the result is now cannot evaluate instead of allowed.
+
 ## v0.1.0 (2026-12-04)
 
 - First version: `saysno check` evaluates an OIDC token against an AWS IAM role trust policy or Microsoft Entra federated identity credentials (including flexible FIC expressions) and prints every check as PASS, FAIL or cannot evaluate, with a fix hint.

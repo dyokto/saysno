@@ -31,6 +31,12 @@ type platform struct {
 	name     string
 	ops      map[string][]string // claim -> allowed operators
 	required [][]string          // each inner list: at least one of these claims must appear
+	// unclear explains claims outside ops whose support the documentation
+	// contradicts; they are still "cannot evaluate".
+	unclear map[string]string
+	// requiredNote replaces the generic note for a missing entry of
+	// required, keyed by the entry's first claim.
+	requiredNote map[string]string
 }
 
 func platformFor(iss string) (platform, bool) {
@@ -47,7 +53,26 @@ func platformFor(iss string) (platform, bool) {
 	case iss == "https://app.terraform.io" || iss == "https://app.eu.terraform.io":
 		return platform{name: "Terraform Cloud", ops: map[string][]string{"sub": {"eq", "matches"}}, required: [][]string{{"sub"}}}, true
 	case isGitLabIssuer(iss):
-		return platform{name: "GitLab", ops: map[string][]string{"sub": {"eq", "matches"}, "project_id": {"eq"}}, required: [][]string{{"sub"}}}, true
+		// The flexible FIC page requires sub and project_id when the subject
+		// is name-based (project_path:...) and lists only those two claims.
+		// The mutable subjects page
+		// (https://learn.microsoft.com/en-us/entra/workload-id/workload-identities-federated-credential-mutable-subjects)
+		// instead requires sub plus one of project_id, namespace_id or
+		// user_id for any subject. sub with project_id satisfies both.
+		const mutablePage = "the flexible credential page lists only sub and project_id for GitLab, the mutable subjects page also allows "
+		return platform{
+			name:     "GitLab",
+			ops:      map[string][]string{"sub": {"eq", "matches"}, "project_id": {"eq"}},
+			required: [][]string{{"sub"}, {"project_id"}},
+			unclear: map[string]string{
+				"namespace_id": mutablePage + "namespace_id; whether Entra accepts it is not documented consistently",
+				"user_id":      mutablePage + "user_id; whether Entra accepts it is not documented consistently",
+			},
+			requiredNote: map[string]string{
+				"project_id": "GitLab flexible credentials must match project_id when the subject is name-based (project_path:...), " +
+					"and the documentation disagrees on whether a project_id: subject needs it; Entra may reject this expression",
+			},
+		}, true
 	}
 	return platform{}, false
 }
@@ -168,6 +193,9 @@ func exprChecks(c Credential, tok *token.Token) []report.Check {
 		if !known || !slices.Contains(allowed, cl.Op) {
 			ch.Status = report.Unknown
 			ch.Note = fmt.Sprintf("%s flexible credentials do not support %s on claim %q; Entra would reject this expression", plat.name, cl.Op, cl.Claim)
+			if why, ok := plat.unclear[cl.Claim]; ok && !known {
+				ch.Note = fmt.Sprintf("%s on claim %q: %s", cl.Op, cl.Claim, why)
+			}
 			out = append(out, ch)
 			continue
 		}
@@ -199,8 +227,11 @@ func exprChecks(c Credential, tok *token.Token) []report.Check {
 			}
 		}
 		if !found {
-			out = append(out, report.Check{Kind: "expression", Label: "required claims", Expected: req, Status: report.Unknown,
-				Note: fmt.Sprintf("%s flexible credentials must match %s; Entra would reject this expression", plat.name, strings.Join(req, " or "))})
+			note := fmt.Sprintf("%s flexible credentials must match %s; Entra would reject this expression", plat.name, strings.Join(req, " or "))
+			if n, ok := plat.requiredNote[req[0]]; ok {
+				note = n
+			}
+			out = append(out, report.Check{Kind: "expression", Label: "required claims", Expected: req, Status: report.Unknown, Note: note})
 		}
 	}
 	return out
