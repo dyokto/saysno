@@ -2,7 +2,7 @@
 
 All notable changes are listed here. Before 1.0, breaking changes bump the minor version and are listed first.
 
-## Unreleased
+## v0.1.1 (2026-12-05)
 
 - Entra: a GitLab flexible credential must match `project_id` as well as `sub`. Without it the result is now cannot evaluate instead of allowed.
 
