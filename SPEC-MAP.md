@@ -19,6 +19,7 @@
 - `{"AWS": "*"}` as the only principal is reported as cannot evaluate; AWS does not document whether it covers web identity callers.
 - `NotPrincipal`, `Resource` and `NotResource` in a trust policy are rejected as invalid.
 - Flexible credential comparisons are assumed case-sensitive, and comparands containing `'` or `\` are rejected: the documentation does not define escaping or case handling.
+- A GitLab flexible credential without `project_id`, or with `namespace_id` or `user_id`, is reported as cannot evaluate. The [flexible credential page](https://learn.microsoft.com/en-us/entra/workload-id/workload-identities-flexible-federated-identity-credentials) requires `project_id` for name-based subjects and lists only `sub` and `project_id`; the [mutable subjects page](https://learn.microsoft.com/en-us/entra/workload-id/workload-identities-federated-credential-mutable-subjects) requires one of `project_id`, `namespace_id` or `user_id` for every subject.
 - Time checks (`exp`, `nbf`) allow no clock skew.
 - `--verify-jwks` accepts RS256/384/512, PS256/384/512, ES256/384/512 and EdDSA/Ed25519 (RSA keys of 2048 bits or more). It does not fetch the issuer's discovery document; give the `jwks_uri` yourself.
 - GCP Workload Identity Federation: not yet (v0.2).

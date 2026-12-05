@@ -124,7 +124,17 @@ func TestEvaluate(t *testing.T) {
 		{"flexible non-string claim", fic(iss, "", "claims['sub'] matches '*' and claims['repository_id'] eq '2000002'"), testjwt.With(gh, "repository_id", 2000002), report.CannotEvaluate},
 		{"gitlab flexible", fic("https://gitlab.com", "", "claims['sub'] matches 'project_path:octo-group/infra:*' and claims['project_id'] eq '4000004'"),
 			testjwt.With(testjwt.GitLab(), "aud", "api://AzureADTokenExchange"), report.Allowed},
-		{"gitlab self-managed issuer", fic("https://gitlab.example.com", "", "claims['sub'] matches 'project_path:*'"),
+		{"gitlab project_id mismatch", fic("https://gitlab.com", "", "claims['sub'] matches 'project_path:octo-group/infra:*' and claims['project_id'] eq '9'"),
+			testjwt.With(testjwt.GitLab(), "aud", "api://AzureADTokenExchange"), report.Denied},
+		{"gitlab without project_id", fic("https://gitlab.com", "", "claims['sub'] matches 'project_path:octo-group/infra:*'"),
+			testjwt.With(testjwt.GitLab(), "aud", "api://AzureADTokenExchange"), report.CannotEvaluate},
+		{"gitlab without project_id but failing", fic("https://gitlab.com", "", "claims['sub'] matches 'project_path:other/*'"),
+			testjwt.With(testjwt.GitLab(), "aud", "api://AzureADTokenExchange"), report.Denied},
+		{"gitlab project_id subject without project_id", fic("https://gitlab.com", "", "claims['sub'] matches 'project_id:4000004:*'"),
+			testjwt.With(testjwt.GitLab(), "aud", "api://AzureADTokenExchange", "sub", "project_id:4000004:ref_type:branch:ref:main"), report.CannotEvaluate},
+		{"gitlab namespace_id instead of project_id", fic("https://gitlab.com", "", "claims['sub'] matches 'project_path:octo-group/infra:*' and claims['namespace_id'] eq '3000003'"),
+			testjwt.With(testjwt.GitLab(), "aud", "api://AzureADTokenExchange"), report.CannotEvaluate},
+		{"gitlab self-managed issuer", fic("https://gitlab.example.com", "", "claims['sub'] matches 'project_path:*' and claims['project_id'] eq '4000004'"),
 			testjwt.With(testjwt.GitLab(), "aud", "api://AzureADTokenExchange", "iss", "https://gitlab.example.com"), report.Allowed},
 		{"gitlab look-alike issuer", fic("https://gitlab.evil.example.com", "", "claims['sub'] matches 'project_path:*'"),
 			testjwt.With(testjwt.GitLab(), "aud", "api://AzureADTokenExchange", "iss", "https://gitlab.evil.example.com"), report.CannotEvaluate},
@@ -241,4 +251,32 @@ func FuzzParseExpression(f *testing.F) {
 			}
 		}
 	})
+}
+
+func TestGitLabNotes(t *testing.T) {
+	gl := testjwt.With(testjwt.GitLab(), "aud", "api://AzureADTokenExchange")
+	cases := map[string]string{
+		"claims['sub'] matches 'project_path:octo-group/infra:*'":                                            "must match project_id when the subject is name-based",
+		"claims['sub'] matches '*' and claims['project_id'] eq '4000004' and claims['user_id'] eq '5000005'": "not documented consistently",
+		"claims['sub'] matches '*' and claims['project_id'] matches '4*'":                                    "do not support matches on claim \"project_id\"",
+	}
+	for expr, want := range cases {
+		creds, err := Parse([]byte(fic("https://gitlab.com", "", expr)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ev := Evaluate(creds, tok(t, gl))
+		if ev.Verdict != report.CannotEvaluate {
+			t.Errorf("%s: verdict %s, want cannot evaluate", expr, ev.Verdict)
+		}
+		found := false
+		for _, h := range ev.Hints {
+			if strings.Contains(h.Message, want) {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s: no hint containing %q in %+v", expr, want, ev.Hints)
+		}
+	}
 }
