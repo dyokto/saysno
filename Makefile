@@ -1,4 +1,4 @@
-.PHONY: build test lint vuln fuzz fixtures format clean
+.PHONY: build test lint vuln fuzz fixtures demo-gif format clean
 
 BINARY_NAME=saysno
 FUZZTIME ?= 10s
@@ -27,6 +27,11 @@ fuzz:
 # Regenerates testdata/tokens, testdata/jwks.json and testdata/golden.
 fixtures:
 	go test ./internal/cli -run 'TestFixtureFiles|TestGolden' -update
+
+# Re-renders demo/demo-dark.gif and demo/demo-light.gif for the README.
+# Needs vhs v0.12.1; see demo/render.sh.
+demo-gif:
+	demo/render.sh
 
 format:
 	gofmt -w .
