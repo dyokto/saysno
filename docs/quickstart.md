@@ -8,7 +8,7 @@ Run saysno against a GitHub Actions token and an AWS trust policy from this repo
 
 ### Go
 
-Needs Go 1.27.4 or later (the `go` line in `go.mod`). Installs to `$(go env GOPATH)/bin`.
+Needs Go 1.27.5 or later (the `go` line in `go.mod`). Installs to `$(go env GOPATH)/bin`.
 
 ```sh
 go install github.com/dyokto/saysno@latest
