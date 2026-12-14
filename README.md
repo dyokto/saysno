@@ -26,7 +26,17 @@ The [quick start](docs/quickstart.md) goes from install to one refused and one a
 go install github.com/dyokto/saysno@latest
 ```
 
-Binaries for Linux and macOS are on the [releases page](https://github.com/dyokto/saysno/releases). Each comes with an SBOM, a cosign signature and build provenance (`gh attestation verify <file> -R dyokto/saysno`).
+Binaries for Linux and macOS are on the [releases page](https://github.com/dyokto/saysno/releases). Each comes with an SBOM, a cosign signature and build provenance. To check v0.1.1, download `saysno-0.1.1-checksums.txt`, its `.sigstore.json` bundle and your archive, then:
+
+```bash
+cosign verify-blob \
+  --bundle saysno-0.1.1-checksums.txt.sigstore.json \
+  --certificate-identity https://github.com/dyokto/saysno/.github/workflows/release.yml@refs/tags/v0.1.1 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  saysno-0.1.1-checksums.txt
+sha256sum --ignore-missing -c saysno-0.1.1-checksums.txt
+gh attestation verify saysno-0.1.1-linux-amd64.tar.gz -R dyokto/saysno
+```
 
 ## Use
 
@@ -37,7 +47,7 @@ saysno reverse --policy trust.json --issuer github  # what does this policy acce
 saysno decode  token.jwt                            # claims only
 ```
 
-A GitHub repository created after 2026-07-15 sends `sub` in the immutable form. A trust policy written for the name form then stops matching, and saysno says so:
+A GitHub repository created after 2026-07-15 sends `sub` in the immutable form ([GitHub changelog, 2026-04-23](https://github.blog/changelog/2026-04-23-immutable-subject-claims-for-github-actions-oidc-tokens/)). A trust policy written for the name form then stops matching, and saysno says so:
 
 ```text
   FAIL     StringLike token.actions.githubusercontent.com:sub
@@ -54,6 +64,20 @@ likely fix
 
 `check` exits `0` when the token would be allowed, `1` when denied, and `2` when it cannot evaluate.
 
+## What it checks
+
+- AWS role trust policies, the way STS evaluates `sts:AssumeRoleWithWebIdentity`: `Principal.Federated` against the token issuer, `Action` / `NotAction`, the condition keys AWS maps from the token (`sub`, `aud`, `amr`, `email`, `oaud`, and the GitHub claims listed in [how it decides](docs/how-it-decides.md)), the `String*`, `Null`, `...IfExists` and set operators, explicit Deny over Allow, and `sts:TagSession` when the token carries session tags.
+- Entra federated identity credentials: exact issuer, subject and audience, and flexible credentials whose `claimsMatchingExpression` uses only the claims and operators Entra documents for that issuer.
+- `exp` and `nbf`, and the signature when you pass `--verify-jwks`.
+
+The rules are in [docs/how-it-decides.md](docs/how-it-decides.md), with the specifications and every deviation in [SPEC-MAP.md](SPEC-MAP.md).
+
+## What it does not check
+
+- Anything it would have to ask AWS, Azure or the issuer: whether the IAM OIDC provider exists and which client IDs it lists, resource control policies, Conditional Access. The output lists these under "not checked".
+- AWS `Numeric*`, `Date*`, `IpAddress`, `Arn*` and `Binary*` conditions: reported as cannot evaluate ([deviations](SPEC-MAP.md#deviations)).
+- GCP Workload Identity Federation. Planned for v0.2.
+
 ## Documentation
 
 - [docs/quickstart.md](docs/quickstart.md): install, then one refused and one accepted token, offline
@@ -64,11 +88,11 @@ likely fix
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Commits need a DCO sign-off.
+The smallest useful change is a fixture: a policy under [testdata/aws/](testdata/aws/) or [testdata/azure/](testdata/azure/), a row for it in the golden table in `internal/cli/cli_test.go`, then `make fixtures`. See [CONTRIBUTING.md](CONTRIBUTING.md); commits need a DCO sign-off.
 
 ## Security
 
-Do not open a public issue for a vulnerability. Follow [SECURITY.md](SECURITY.md).
+Report a vulnerability in saysno through [private vulnerability reporting](https://github.com/dyokto/saysno/security/advisories/new), not a public issue. [SECURITY.md](SECURITY.md) has the policy.
 
 ## License
 
