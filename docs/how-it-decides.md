@@ -1,5 +1,20 @@
 # How saysno decides
 
+Before any policy is read, `check` and `decode` look at the token's header and claims and say what kind of token it is (`preflight` in the output, with a stable `code` in JSON). The first marker that applies wins:
+
+| Order | Marker | `code` | Inbound? |
+| --- | --- | --- | --- |
+| 1 | `typ` is `wit+jwt` (WIMSE Workload Identity Token) | `wit` | no |
+| 2 | `iss` host ends in `.tokens.sts.global.api.aws` (AWS `GetWebIdentityToken`), unless the target trusts that issuer | `aws_outbound` | no |
+| 3 | `aud` is an audience the policy or credential expects, or `sts.amazonaws.com` / `api://AzureADTokenExchange` when it names none | `inbound` | yes |
+| 4 | `sub` is a `spiffe://` ID, with `aud` and `exp` (JWT-SVID for another audience) | `jwt_svid` | unclear |
+| 5 | `typ` is `at+jwt` | `access_token` | no |
+| 5 | `scope` or `scp` only | `access_token` | unclear |
+| 6 | `nonce`, `auth_time` or `at_hash` (ID token from a user login) | `id_token` | unclear |
+| 7 | nothing above | `ambiguous` | unclear |
+
+The AWS outbound check comes before `scope` because `GetWebIdentityToken` copies its `Scope` parameter into a top-level `scope` claim. This is classification, not validation: `inbound` says nothing about the signature or whether the provider will accept the token, and the verdict is still decided by the policy. When the token does not look inbound, its fix is listed first under "likely fix".
+
 AWS ([condition operators](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html), [multiple keys and values](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-logic-multiple-context-keys-or-values.html), [set operators](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-single-vs-multi-valued-context-keys.html), [OIDC context keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif)):
 
 - An explicit Deny that applies wins. Otherwise an Allow must apply.

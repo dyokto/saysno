@@ -116,6 +116,7 @@ func runCheck(ctx context.Context, args []string, env Env) int {
 		}
 		res.Target.Type = "aws-trust-policy"
 		res.Target.Detail = fmt.Sprintf("%d statement(s); evaluated for %s", len(p.Statements), awspolicy.ActionAssume)
+		res.Preflight = classify(tok, awsTarget(p))
 		ev := awspolicy.Evaluate(p, tok, awspolicy.NewContext(tok, o.extra))
 		tv, reason = ev.Verdict, ev.Reason
 		res.Groups, res.Hints, res.NotChecked = ev.Groups, ev.Hints, ev.NotChecked
@@ -126,6 +127,7 @@ func runCheck(ctx context.Context, args []string, env Env) int {
 		}
 		res.Target.Type = "azure-federated-credential"
 		res.Target.Detail = fmt.Sprintf("%d credential(s); any one matching is enough", len(creds))
+		res.Preflight = classify(tok, azureTarget(creds))
 		for _, c := range creds {
 			if len(c.Ignored) > 0 {
 				res.Target.Detail += fmt.Sprintf("; ignored fields %v", c.Ignored)
@@ -136,6 +138,9 @@ func runCheck(ctx context.Context, args []string, env Env) int {
 		res.Groups, res.Hints, res.NotChecked = ev.Groups, ev.Hints, ev.NotChecked
 	}
 	combine(res, tv, reason)
+	if hint, ok := preflightHint(res.Preflight); ok {
+		res.Hints = append([]report.Hint{hint}, res.Hints...)
+	}
 	if !res.Signature.Checked {
 		res.NotChecked = append(res.NotChecked, "the token signature (no --verify-jwks)")
 	}

@@ -28,6 +28,14 @@
       "workflow_ref": "octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main"
     }
   },
+  "preflight": {
+    "code": "inbound",
+    "inbound": "pass",
+    "evidence": [
+      "aud \"sts.amazonaws.com\" is an audience the trust policy expects"
+    ],
+    "message": "Looks like an inbound federation token. This is not validation."
+  },
   "signature": {
     "verified": false,
     "checked": false,

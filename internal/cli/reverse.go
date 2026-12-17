@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/dyokto/saysno/internal/awspolicy"
+	"github.com/dyokto/saysno/internal/preflight"
 	"github.com/dyokto/saysno/internal/report"
 	"github.com/dyokto/saysno/internal/token"
 )
@@ -140,6 +141,7 @@ func runDecode(args []string, env Env) int {
 		"header":    tok.Header,
 		"claims":    tok.Claims,
 		"token":     tokenInfo(tok),
+		"preflight": preflight.Classify(tok, preflight.Target{}),
 		"signature": "not verified; decode never checks it",
 	}
 	if err := report.WriteJSON(env.Stdout, out); err != nil {
