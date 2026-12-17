@@ -42,11 +42,30 @@ func DefaultAudiences() []string {
 // https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_token_claims.html
 const awsOutboundSuffix = ".tokens.sts.global.api.aws"
 
+// Audience is a value the token's aud is expected to hold, with the way the
+// target compares it.
+type Audience struct {
+	Value string
+	// Like makes * and ? wildcards, as AWS StringLike does. Otherwise they
+	// are literal, as in StringEquals.
+	Like bool
+	// FoldCase compares without case, as AWS StringEqualsIgnoreCase does.
+	FoldCase bool
+}
+
+// Exact returns audiences compared as exact strings.
+func Exact(values ...string) []Audience {
+	out := make([]Audience, len(values))
+	for i, v := range values {
+		out[i] = Audience{Value: v}
+	}
+	return out
+}
+
 // Target is what the trust configuration expects, when it is known.
 type Target struct {
-	// Audiences are the values the token's aud is expected to hold. AWS
-	// values may contain StringLike wildcards.
-	Audiences []string
+	// Audiences are the values the token's aud is expected to hold.
+	Audiences []Audience
 	// Issuers are the issuers the target trusts, as URLs or as AWS provider
 	// names (the URL without https://). "*" trusts any issuer.
 	Issuers []string
@@ -61,7 +80,7 @@ type Target struct {
 // addressed to the right audience and still be the wrong kind.
 func Classify(tok *token.Token, target Target) report.Preflight {
 	if len(target.Audiences) == 0 {
-		target.Audiences, target.Source = DefaultAudiences(), ""
+		target.Audiences, target.Source = Exact(DefaultAudiences()...), ""
 	}
 	if p, ok := wit(tok); ok {
 		return p
@@ -196,7 +215,7 @@ func jwtSVID(tok *token.Token, target Target) (report.Preflight, bool) {
 		Evidence: []string{
 			"sub is a SPIFFE ID",
 			fmt.Sprintf("aud %s is not an audience %s expects (%s)", quote(audiences),
-				source(target), quote(target.Audiences)),
+				source(target), quote(values(target.Audiences))),
 		},
 		Message: "This is a JWT-SVID addressed to another service. A JWT-SVID can be exchanged at STS or Entra " +
 			"when the target trusts the SPIFFE issuer and the SVID is minted for the target's audience.",
@@ -274,25 +293,34 @@ func idToken(tok *token.Token) (report.Preflight, bool) {
 
 // svidFix names the audience to request. An AWS StringLike pattern is not
 // an audience anyone can request, so a literal one is preferred.
-func svidFix(audiences []string) string {
+func svidFix(audiences []Audience) string {
 	for _, audience := range audiences {
-		if !glob.Compile(audience).HasWildcard() {
-			return fmt.Sprintf("Fetch a JWT-SVID with audience %q.", audience)
+		if !audience.Like || !glob.Compile(audience.Value).HasWildcard() {
+			return fmt.Sprintf("Fetch a JWT-SVID with audience %q.", audience.Value)
 		}
 	}
-	return fmt.Sprintf("Fetch a JWT-SVID with an audience that matches %q.", audiences[0])
+	return fmt.Sprintf("Fetch a JWT-SVID with an audience that matches %q.", audiences[0].Value)
 }
 
 func expects(target Target, audience string) bool {
-	for _, want := range target.Audiences {
-		if want == audience {
-			return true
+	return slices.ContainsFunc(target.Audiences, func(want Audience) bool {
+		switch {
+		case want.Like:
+			return glob.Match(want.Value, audience)
+		case want.FoldCase:
+			return strings.EqualFold(want.Value, audience)
+		default:
+			return want.Value == audience
 		}
-		if glob.Compile(want).HasWildcard() && glob.Match(want, audience) {
-			return true
-		}
+	})
+}
+
+func values(audiences []Audience) []string {
+	out := make([]string, len(audiences))
+	for i, a := range audiences {
+		out[i] = a.Value
 	}
-	return false
+	return out
 }
 
 func trusts(target Target, issuer string) bool {

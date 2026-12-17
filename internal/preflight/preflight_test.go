@@ -44,11 +44,11 @@ func TestClassify(t *testing.T) {
 		"iss": "https://login.example.com", "sub": "user-123", "aud": "client-a",
 		"exp": testjwt.FarFuture,
 	}
-	policy := Target{Audiences: []string{"sts.amazonaws.com"},
+	policy := Target{Audiences: Exact("sts.amazonaws.com"),
 		Issuers: []string{"token.actions.githubusercontent.com"}, Source: "the trust policy"}
-	clientID := Target{Audiences: []string{"0oa1b2c3d4EXAMPLE"},
+	clientID := Target{Audiences: Exact("0oa1b2c3d4EXAMPLE"),
 		Issuers: []string{"login.example.com"}, Source: "the trust policy"}
-	crossPartition := Target{Audiences: []string{"sts.amazonaws.com"},
+	crossPartition := Target{Audiences: Exact("sts.amazonaws.com"),
 		Issuers: []string{"abc123-def456-ghi789-jkl012.tokens.sts.global.api.aws"},
 		Source:  "the trust policy"}
 	outbound := testjwt.AWSOutbound()
@@ -97,8 +97,17 @@ func TestClassify(t *testing.T) {
 		{"client-ID audience, no target", testjwt.Sign(testjwt.With(bare,
 			"aud", "0oa1b2c3d4EXAMPLE")), Target{}, CodeAmbiguous, report.Unknown},
 		{"wildcard audience in the policy", testjwt.Sign(testjwt.With(bare, "aud", "app-7")),
-			Target{Audiences: []string{"app-*"}, Source: "the trust policy"}, CodeInbound,
-			report.Pass},
+			Target{Audiences: []Audience{{Value: "app-*", Like: true}}, Source: "the trust policy"},
+			CodeInbound, report.Pass},
+		{"wildcard compared literally", testjwt.Sign(testjwt.With(bare, "aud", "app-7")),
+			Target{Audiences: Exact("app-*"), Source: "the trust policy"}, CodeAmbiguous,
+			report.Unknown},
+		{"audience compared without case", testjwt.Sign(testjwt.With(bare, "aud", "App-7")),
+			Target{Audiences: []Audience{{Value: "app-7", FoldCase: true}},
+				Source: "the trust policy"}, CodeInbound, report.Pass},
+		{"audience compared with case", testjwt.Sign(testjwt.With(bare, "aud", "App-7")),
+			Target{Audiences: Exact("app-7"), Source: "the trust policy"}, CodeAmbiguous,
+			report.Unknown},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -156,7 +165,7 @@ func FuzzClassify(f *testing.F) {
 		if err != nil {
 			return
 		}
-		for _, target := range []Target{{}, {Audiences: []string{"*"}, Issuers: []string{"*"},
+		for _, target := range []Target{{}, {Audiences: []Audience{{Value: "*", Like: true}}, Issuers: []string{"*"},
 			Source: "the trust policy"}} {
 			p := Classify(tok, target)
 			if p.Code == "" || p.Message == "" || len(p.Evidence) == 0 {
@@ -184,12 +193,14 @@ func TestClassifySVIDFix(t *testing.T) {
 	tok := decode(t, testjwt.SignWithHeader(map[string]any{"alg": "EdDSA"},
 		svid("spiffe://example.com/billing")))
 	cases := map[string]struct {
-		audiences []string
+		audiences []Audience
 		want      string
 	}{
-		"literal after a pattern": {[]string{"sts-*", "sts.amazonaws.com"},
-			`audience "sts.amazonaws.com"`},
-		"only patterns": {[]string{"sts-*"}, `an audience that matches "sts-*"`},
+		"literal after a pattern": {[]Audience{{Value: "sts-*", Like: true},
+			{Value: "sts.amazonaws.com"}}, `audience "sts.amazonaws.com"`},
+		"only patterns": {[]Audience{{Value: "sts-*", Like: true}},
+			`an audience that matches "sts-*"`},
+		"StringEquals value with a star": {Exact("sts-*"), `audience "sts-*"`},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
