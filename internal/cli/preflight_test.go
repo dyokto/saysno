@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/dyokto/saysno/internal/awspolicy"
@@ -54,6 +55,39 @@ func TestAWSTargetOperators(t *testing.T) {
 			got := preflight.Classify(tok, awsTarget(policy))
 			if got.Inbound != c.want {
 				t.Fatalf("inbound %s (%s), want %s", got.Inbound, got.Code, c.want)
+			}
+		})
+	}
+}
+
+// An :aud condition that cannot be compared from the claims keeps the
+// default audiences out: the policy asked for something else.
+func TestAWSTargetUnresolved(t *testing.T) {
+	cases := map[string]string{
+		"policy variable":     `"StringEquals": {"login.example.com:aud": "${aws:PrincipalTag/aud}"}`,
+		"unmodelled operator": `"ArnLike": {"login.example.com:aud": "arn:aws:iam::*:role/x"}`,
+	}
+	for name, condition := range cases {
+		t.Run(name, func(t *testing.T) {
+			doc := `{"Version": "2012-10-17", "Statement": [{"Effect": "Allow",
+				"Principal": {"Federated": "arn:aws:iam::111122223333:oidc-provider/login.example.com"},
+				"Action": "sts:AssumeRoleWithWebIdentity", "Condition": {` + condition + `}}]}`
+			policy, err := awspolicy.Parse([]byte(doc))
+			if err != nil {
+				t.Fatal(err)
+			}
+			tok, err := token.Decode(testjwt.Sign(map[string]any{"iss": "https://login.example.com",
+				"sub": "user-123", "aud": "sts.amazonaws.com", "exp": testjwt.FarFuture}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := preflight.Classify(tok, awsTarget(policy))
+			if got.Inbound != report.Unknown {
+				t.Fatalf("inbound %s (%s), want unknown", got.Inbound, got.Code)
+			}
+			last := got.Evidence[len(got.Evidence)-1]
+			if !strings.Contains(last, "was not compared") {
+				t.Fatalf("evidence %q does not name the unresolved condition", got.Evidence)
 			}
 		})
 	}

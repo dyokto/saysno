@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/dyokto/saysno/internal/awspolicy"
@@ -23,33 +24,39 @@ func awsTarget(p *awspolicy.Policy) preflight.Target {
 	var target preflight.Target
 	for _, accept := range awspolicy.Describe(p, "").Accepts {
 		for _, c := range accept.AudienceConditions {
-			target.Audiences = append(target.Audiences, audiences(p, c)...)
+			found, unresolved := audiences(p, c)
+			target.Audiences = append(target.Audiences, found...)
+			target.Unresolved = append(target.Unresolved, unresolved...)
 		}
 		target.Issuers = append(target.Issuers, accept.Providers...)
 	}
-	if len(target.Audiences) > 0 {
+	if len(target.Audiences) > 0 || len(target.Unresolved) > 0 {
 		target.Source = "the trust policy"
 	}
 	return target
 }
 
-// audiences reads one :aud condition. Only the string operators name an
-// audience. A value with a policy variable depends on the token, so it is
-// left out rather than compared as text.
-func audiences(p *awspolicy.Policy, c awspolicy.Condition) []preflight.Audience {
+// audiences reads one :aud condition. A value with a policy variable
+// depends on the request, and an operator other than the string ones is
+// not modelled, so those are returned as unresolved rather than compared
+// as text. Null only asks for aud to be present.
+func audiences(p *awspolicy.Policy, c awspolicy.Condition) ([]preflight.Audience, []string) {
+	if c.Base == "Null" {
+		return nil, nil
+	}
 	like := c.Base == "StringLike"
 	fold := c.Base == "StringEqualsIgnoreCase"
-	if !like && !fold && c.Base != "StringEquals" {
-		return nil
-	}
-	var out []preflight.Audience
+	modelled := like || fold || c.Base == "StringEquals"
+	var found []preflight.Audience
+	var unresolved []string
 	for _, v := range c.Values {
-		if p.Version == "2012-10-17" && strings.Contains(v, "${") {
+		if !modelled || (p.Version == "2012-10-17" && strings.Contains(v, "${")) {
+			unresolved = append(unresolved, fmt.Sprintf("%s %q", c.Operator, v))
 			continue
 		}
-		out = append(out, preflight.Audience{Value: v, Like: like, FoldCase: fold})
+		found = append(found, preflight.Audience{Value: v, Like: like, FoldCase: fold})
 	}
-	return out
+	return found, unresolved
 }
 
 func azureTarget(creds []azurefic.Credential) preflight.Target {

@@ -69,8 +69,11 @@ type Target struct {
 	// Issuers are the issuers the target trusts, as URLs or as AWS provider
 	// names (the URL without https://). "*" trusts any issuer.
 	Issuers []string
+	// Unresolved are audience conditions that cannot be compared from the
+	// claims alone, such as a value with a policy variable.
+	Unresolved []string
 	// Source names where Audiences came from, for the evidence. Empty means
-	// DefaultAudiences.
+	// the target is not known and DefaultAudiences are used.
 	Source string
 }
 
@@ -79,9 +82,18 @@ type Target struct {
 // at+jwt; RFC 8725 §3.11) come before the audience, since a token can be
 // addressed to the right audience and still be the wrong kind.
 func Classify(tok *token.Token, target Target) report.Preflight {
-	if len(target.Audiences) == 0 {
-		target.Audiences, target.Source = Exact(DefaultAudiences()...), ""
+	if target.Source == "" {
+		target.Audiences = Exact(DefaultAudiences()...)
 	}
+	p := classify(tok, target)
+	if len(target.Unresolved) > 0 && p.Inbound != report.Pass {
+		p.Evidence = append(p.Evidence, fmt.Sprintf("%s also expects aud %s, which was not compared",
+			target.Source, strings.Join(target.Unresolved, ", ")))
+	}
+	return p
+}
+
+func classify(tok *token.Token, target Target) report.Preflight {
 	if p, ok := wit(tok); ok {
 		return p
 	}
