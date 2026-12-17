@@ -13,6 +13,8 @@ token  github-actions  alg EdDSA  kid saysno-fixture-1
   repository_owner     octo-org
   repository_owner_id  1000001
   workflow_ref         octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main
+preflight  inbound  from the claims only; not a signature or policy check
+  aud "sts.amazonaws.com" is an audience the trust policy expects
 signature  NOT VERIFIED  pass --verify-jwks <url|file> to check it; the verdict below assumes the signature is valid
 target  aws-trust-policy  testdata/aws/trust-deny.json
   2 statement(s); evaluated for sts:AssumeRoleWithWebIdentity

@@ -47,6 +47,10 @@ type Acceptance struct {
 	Excluded   []SubjectRule `json:"excluded,omitempty"`
 	Other      []string      `json:"other_conditions,omitempty"`
 	AnySubject bool          `json:"any_subject"`
+
+	// AudienceConditions are the conditions Audiences came from, so a
+	// caller can compare with each one's operator.
+	AudienceConditions []Condition `json:"-"`
 }
 
 // Reverse is the output of `saysno reverse`.
@@ -183,6 +187,7 @@ func describeStatement(st Statement, provs []string, r *Reverse) Acceptance {
 			if !negated {
 				hasAud = true
 				a.Audiences = append(a.Audiences, c.Values...)
+				a.AudienceConditions = append(a.AudienceConditions, c)
 			}
 		case isSubjectKey(c.Key):
 			for _, v := range c.Values {

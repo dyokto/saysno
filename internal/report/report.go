@@ -130,6 +130,22 @@ type TokenInfo struct {
 	Highlights  map[string]string `json:"highlights,omitempty"`
 }
 
+// Preflight says what kind of token this looks like, from its header and
+// claims alone. It is a classification, not validation: Inbound "pass" does
+// not mean the signature is good or that the provider will accept the token.
+type Preflight struct {
+	// Code is stable: inbound, wit, aws_outbound, jwt_svid, access_token,
+	// id_token or ambiguous.
+	Code string `json:"code"`
+	// Inbound is pass when the token looks like one an IdP issued for this
+	// target, fail when it faces the other way or is another kind of token,
+	// and unknown when the claims alone cannot tell.
+	Inbound  Tri      `json:"inbound"`
+	Evidence []string `json:"evidence"`
+	Message  string   `json:"message"`
+	Fix      string   `json:"fix,omitempty"`
+}
+
 // SignatureInfo says whether the signature was checked.
 type SignatureInfo struct {
 	Verified bool   `json:"verified"`
@@ -152,6 +168,7 @@ type Result struct {
 	Verdict       Verdict       `json:"verdict"`
 	Reason        string        `json:"reason"`
 	Token         TokenInfo     `json:"token"`
+	Preflight     *Preflight    `json:"preflight,omitempty"`
 	Signature     SignatureInfo `json:"signature"`
 	Target        TargetInfo    `json:"target"`
 	Preconditions []Check       `json:"preconditions"`

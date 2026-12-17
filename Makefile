@@ -23,6 +23,7 @@ fuzz:
 	go test -run='^$$' -fuzz='^FuzzParse$$' -fuzztime=$(FUZZTIME) ./internal/awspolicy
 	go test -run='^$$' -fuzz='^FuzzParseExpression$$' -fuzztime=$(FUZZTIME) ./internal/azurefic
 	go test -run='^$$' -fuzz='^FuzzMatch$$' -fuzztime=$(FUZZTIME) ./internal/glob
+	go test -run='^$$' -fuzz='^FuzzClassify$$' -fuzztime=$(FUZZTIME) ./internal/preflight
 
 # Regenerates testdata/tokens, testdata/jwks.json and testdata/golden.
 fixtures:

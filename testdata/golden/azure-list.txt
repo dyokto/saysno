@@ -13,6 +13,9 @@ token  github-actions  alg EdDSA  kid saysno-fixture-1
   repository_owner     octo-org
   repository_owner_id  1000001
   workflow_ref         octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main
+preflight  inbound  from the claims only; not a signature or policy check
+  aud "api://AzureADTokenExchange" is an audience the federated credential
+  expects
 signature  NOT VERIFIED  pass --verify-jwks <url|file> to check it; the verdict below assumes the signature is valid
 target  azure-federated-credential  testdata/azure/fic-list.json
   2 credential(s); any one matching is enough

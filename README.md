@@ -69,6 +69,7 @@ likely fix
 - AWS role trust policies, the way STS evaluates `sts:AssumeRoleWithWebIdentity`: `Principal.Federated` against the token issuer, `Action` / `NotAction`, the condition keys AWS maps from the token (`sub`, `aud`, `amr`, `email`, `oaud`, and the GitHub claims listed in [how it decides](docs/how-it-decides.md)), the `String*`, `Null`, `...IfExists` and set operators, explicit Deny over Allow, and `sts:TagSession` when the token carries session tags.
 - Entra federated identity credentials: exact issuer, subject and audience, and flexible credentials whose `claimsMatchingExpression` uses only the claims and operators Entra documents for that issuer.
 - `exp` and `nbf`, and the signature when you pass `--verify-jwks`.
+- Whether the token is an inbound federation token in the first place, and not an AWS outbound token, a WIMSE workload identity token, an access token or a JWT-SVID for another service. From the claims only; it is not validation.
 
 The rules are in [docs/how-it-decides.md](docs/how-it-decides.md), with the specifications and every deviation in [SPEC-MAP.md](SPEC-MAP.md).
 

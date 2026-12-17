@@ -74,6 +74,9 @@ func (r *Result) Normalize() {
 	if r.Token.Audience == nil {
 		r.Token.Audience = []string{}
 	}
+	if r.Preflight != nil && r.Preflight.Evidence == nil {
+		r.Preflight.Evidence = []string{}
+	}
 	fix := func(cs []Check) {
 		for i := range cs {
 			if cs[i].Expected == nil {
@@ -125,6 +128,9 @@ func WriteText(w io.Writer, r *Result, s Style) {
 		for _, k := range keys {
 			fmt.Fprintf(w, "  %s  %s\n", s.Dim(fmt.Sprintf("%-*s", width, k)), t.Highlights[k])
 		}
+	}
+	if r.Preflight != nil {
+		writePreflight(w, *r.Preflight, s)
 	}
 	sig := r.Signature
 	switch {
@@ -221,4 +227,26 @@ func wrapText(s string, width int, indent string) string {
 		line += len(w)
 	}
 	return b.String()
+}
+
+// writePreflight prints the token's kind and the evidence. What to do about
+// it is printed under "likely fix", so the message is repeated here only
+// when there is no fix to give.
+func writePreflight(w io.Writer, p Preflight, s Style) {
+	var label string
+	switch p.Inbound {
+	case Pass:
+		label = s.Green("inbound") + "  " + s.Dim("from the claims only; not a signature or policy check")
+	case Fail:
+		label = s.Red("NOT INBOUND") + "  " + p.Code
+	default:
+		label = s.Yellow("UNCLEAR") + "  " + p.Code
+	}
+	fmt.Fprintf(w, "%s  %s\n", s.Bold("preflight"), label)
+	for _, e := range p.Evidence {
+		fmt.Fprintf(w, "  %s\n", s.Dim(wrapText(e, 76, "  ")))
+	}
+	if p.Inbound != Pass && p.Fix == "" {
+		fmt.Fprintf(w, "  %s\n", wrapText(p.Message, 76, "  "))
+	}
 }

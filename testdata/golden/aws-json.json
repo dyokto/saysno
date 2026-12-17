@@ -28,6 +28,14 @@
       "workflow_ref": "octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main"
     }
   },
+  "preflight": {
+    "code": "inbound",
+    "inbound": "pass",
+    "evidence": [
+      "aud \"sts.amazonaws.com\" is an audience the trust policy expects"
+    ],
+    "message": "The audience matches what the target expects. The issuer is left to the policy checks, and this is not validation."
+  },
   "signature": {
     "verified": false,
     "checked": false,

@@ -1,0 +1,65 @@
+token  oidc  alg EdDSA  kid saysno-fixture-1
+  iss  https://abc123-def456-ghi789-jkl012.tokens.sts.global.api.aws
+  sub  arn:aws:iam::111122223333:role/DataProcessingRole
+  aud  https://api.example.com
+preflight  NOT INBOUND  aws_outbound
+  iss host abc123-def456-ghi789-jkl012.tokens.sts.global.api.aws is an AWS
+  outbound issuer (*.tokens.sts.global.api.aws)
+  "https://sts.amazonaws.com/" holds the calling AWS identity
+signature  NOT VERIFIED  pass --verify-jwks <url|file> to check it; the verdict below assumes the signature is valid
+target  aws-trust-policy  testdata/aws/trust-immutable.json
+  1 statement(s); evaluated for sts:AssumeRoleWithWebIdentity
+
+token checks
+  PASS     exp
+           actual    "2026-12-03T09:01:00Z"
+
+Statement[0] GitHubDeploy  Allow  does not apply
+  FAIL     Principal.Federated
+           expected  "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+           actual    "arn:aws:iam::<account>:oidc-provider/abc123-def456-ghi789-jkl012.tokens.sts.global.api.aws"
+           note      no Federated value names the provider for iss
+                     https://abc123-def456-ghi789-jkl012.tokens.sts.global.api.aws
+  PASS     Action
+           actual    "sts:AssumeRoleWithWebIdentity"
+  FAIL     StringEquals token.actions.githubusercontent.com:aud
+           expected  "sts.amazonaws.com"
+           actual    (none)
+           note      key belongs to identity provider
+                     token.actions.githubusercontent.com, not to the token's issuer;
+                     AWS does not put it in the request context
+  FAIL     StringEquals token.actions.githubusercontent.com:repository_id
+           expected  "2000002"
+           actual    (none)
+           note      key belongs to identity provider
+                     token.actions.githubusercontent.com, not to the token's issuer;
+                     AWS does not put it in the request context
+  FAIL     StringEquals token.actions.githubusercontent.com:sub
+           expected  "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main"
+           actual    (none)
+           note      key belongs to identity provider
+                     token.actions.githubusercontent.com, not to the token's issuer;
+                     AWS does not put it in the request context
+
+verdict  DENIED  no Allow statement matches the token (implicit deny)
+
+likely fix
+  1. This token came out of AWS: sts:GetWebIdentityToken issued it so an AWS
+     workload can call a service outside AWS. AssumeRoleWithWebIdentity takes a
+     token coming in from an external IdP, and refuses GetWebIdentityToken tokens
+     from the same partition. Give this token to the external service it is
+     addressed to. To reach a role in the same partition, use AssumeRole; to
+     federate in, use a token from the IdP the trust policy names.
+  2. No Allow statement trusts the identity provider for this token (iss
+     "https://abc123-def456-ghi789-jkl012.tokens.sts.global.api.aws"). The role
+     needs a statement whose Principal.Federated is the IAM OIDC provider created
+     for this issuer, and that provider must exist in the role's account.
+     try: "Principal": {"Federated": "arn:aws:iam::<ACCOUNT_ID>:oidc-provider/abc123-def456-ghi789-jkl012.tokens.sts.global.api.aws"}
+
+not checked (outside the inputs)
+  - that an IAM OIDC provider for
+    abc123-def456-ghi789-jkl012.tokens.sts.global.api.aws exists in the role's
+    account and lists "https://api.example.com" among its client IDs (audiences)
+  - resource control policies (RCPs) and the role's other settings; an RCP can
+    deny sts:AssumeRoleWithWebIdentity
+  - the token signature (no --verify-jwks)
