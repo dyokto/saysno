@@ -84,6 +84,8 @@ func TestClassify(t *testing.T) {
 			svid("spiffe://example.com/billing")), policy, CodeJWTSVID, report.Unknown},
 		{"JWT access token", testjwt.SignWithHeader(at, accessClaims), policy,
 			CodeAccessToken, report.Fail},
+		{"JWT access token addressed to STS", testjwt.SignWithHeader(at, testjwt.With(accessClaims,
+			"aud", "sts.amazonaws.com")), policy, CodeAccessToken, report.Fail},
 		{"scope without at+jwt", testjwt.SignWithHeader(header, accessClaims), policy,
 			CodeAccessToken, report.Unknown},
 		{"scp", testjwt.SignWithHeader(header, testjwt.With(accessClaims, "scope", nil,
@@ -174,4 +176,27 @@ func FuzzClassify(f *testing.F) {
 			}
 		}
 	})
+}
+
+// The JWT-SVID fix names an audience that can be requested, not an AWS
+// StringLike pattern.
+func TestClassifySVIDFix(t *testing.T) {
+	tok := decode(t, testjwt.SignWithHeader(map[string]any{"alg": "EdDSA"},
+		svid("spiffe://example.com/billing")))
+	cases := map[string]struct {
+		audiences []string
+		want      string
+	}{
+		"literal after a pattern": {[]string{"sts-*", "sts.amazonaws.com"},
+			`audience "sts.amazonaws.com"`},
+		"only patterns": {[]string{"sts-*"}, `an audience that matches "sts-*"`},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			p := Classify(tok, Target{Audiences: c.audiences, Source: "the trust policy"})
+			if p.Code != CodeJWTSVID || !strings.Contains(p.Fix, c.want) {
+				t.Fatalf("fix %q, want %q", p.Fix, c.want)
+			}
+		})
+	}
 }

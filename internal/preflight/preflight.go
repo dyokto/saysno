@@ -56,7 +56,9 @@ type Target struct {
 }
 
 // Classify reads tok in the order the markers are trusted, strongest first,
-// and stops at the first that applies.
+// and stops at the first that applies. The explicit types (wit+jwt,
+// at+jwt; RFC 8725 §3.11) come before the audience, since a token can be
+// addressed to the right audience and still be the wrong kind.
 func Classify(tok *token.Token, target Target) report.Preflight {
 	if len(target.Audiences) == 0 {
 		target.Audiences, target.Source = DefaultAudiences(), ""
@@ -67,13 +69,16 @@ func Classify(tok *token.Token, target Target) report.Preflight {
 	if p, ok := awsOutbound(tok, target); ok {
 		return p
 	}
+	if p, ok := typedAccessToken(tok); ok {
+		return p
+	}
 	if p, ok := inbound(tok, target); ok {
 		return p
 	}
 	if p, ok := jwtSVID(tok, target); ok {
 		return p
 	}
-	if p, ok := accessToken(tok); ok {
+	if p, ok := scopedAccessToken(tok); ok {
 		return p
 	}
 	if p, ok := idToken(tok); ok {
@@ -167,7 +172,8 @@ func inbound(tok *token.Token, target Target) (report.Preflight, bool) {
 			Code:     CodeInbound,
 			Inbound:  report.Pass,
 			Evidence: []string{fmt.Sprintf("aud %q is an audience %s expects", audience, source(target))},
-			Message:  "Looks like an inbound federation token. This is not validation.",
+			Message: "The audience matches what the target expects. The issuer is left to the policy " +
+				"checks, and this is not validation.",
 		}, true
 	}
 	return report.Preflight{}, false
@@ -194,26 +200,38 @@ func jwtSVID(tok *token.Token, target Target) (report.Preflight, bool) {
 		},
 		Message: "This is a JWT-SVID addressed to another service. A JWT-SVID can be exchanged at STS or Entra " +
 			"when the target trusts the SPIFFE issuer and the SVID is minted for the target's audience.",
-		Fix: fmt.Sprintf("Fetch a JWT-SVID with audience %q.", target.Audiences[0]),
+		Fix: svidFix(target.Audiences),
 	}, true
 }
 
-// accessToken recognises a JWT access token: typ at+jwt (RFC 9068 §2.1), or
-// a scope (RFC 9068 §2.2.3, RFC 8693 §4.2) or scp claim. Scope alone is not
-// proof: ID tokens and other JWTs can carry it too.
-func accessToken(tok *token.Token) (report.Preflight, bool) {
-	message := "This looks like an access token for an API. A resource server accepts it; STS and Entra " +
-		"want a token the IdP issued for them."
-	fix := "Request an ID token from the IdP with the audience the trust configuration expects."
-	if mediaType(tok) == "at+jwt" {
-		return report.Preflight{
-			Code:     CodeAccessToken,
-			Inbound:  report.Fail,
-			Evidence: []string{`typ is "at+jwt" (RFC 9068 §2.1)`},
-			Message:  message,
-			Fix:      fix,
-		}, true
+// accessTokenMessage and accessTokenFix are shared by the typed and the
+// scope-only access token cases.
+const (
+	accessTokenMessage = "This looks like an access token for an API. A resource server accepts it; " +
+		"STS and Entra want a token the IdP issued for them."
+	accessTokenFix = "Request an ID token from the IdP with the audience the trust configuration " +
+		"expects."
+)
+
+// typedAccessToken recognises a JWT access token by typ at+jwt
+// (RFC 9068 §2.1), whatever its audience.
+func typedAccessToken(tok *token.Token) (report.Preflight, bool) {
+	if mediaType(tok) != "at+jwt" {
+		return report.Preflight{}, false
 	}
+	return report.Preflight{
+		Code:     CodeAccessToken,
+		Inbound:  report.Fail,
+		Evidence: []string{`typ is "at+jwt" (RFC 9068 §2.1)`},
+		Message:  accessTokenMessage,
+		Fix:      accessTokenFix,
+	}, true
+}
+
+// scopedAccessToken recognises a token that carries scope (RFC 9068
+// §2.2.3, RFC 8693 §4.2) or scp. Scope alone is not proof: ID tokens and
+// other JWTs can carry it too.
+func scopedAccessToken(tok *token.Token) (report.Preflight, bool) {
 	for _, name := range []string{"scope", "scp"} {
 		if _, ok := tok.Claims[name]; !ok {
 			continue
@@ -222,8 +240,8 @@ func accessToken(tok *token.Token) (report.Preflight, bool) {
 			Code:     CodeAccessToken,
 			Inbound:  report.Unknown,
 			Evidence: []string{name + " is present, which access tokens carry; on its own it is not proof"},
-			Message:  message,
-			Fix:      fix,
+			Message:  accessTokenMessage,
+			Fix:      accessTokenFix,
 		}, true
 	}
 	return report.Preflight{}, false
@@ -252,6 +270,17 @@ func idToken(tok *token.Token) (report.Preflight, bool) {
 		Fix: "Add the token's aud (the app's client ID) to the trust configuration, or request a token for " +
 			"the audience it already expects.",
 	}, true
+}
+
+// svidFix names the audience to request. An AWS StringLike pattern is not
+// an audience anyone can request, so a literal one is preferred.
+func svidFix(audiences []string) string {
+	for _, audience := range audiences {
+		if !glob.Compile(audience).HasWildcard() {
+			return fmt.Sprintf("Fetch a JWT-SVID with audience %q.", audience)
+		}
+	}
+	return fmt.Sprintf("Fetch a JWT-SVID with an audience that matches %q.", audiences[0])
 }
 
 func expects(target Target, audience string) bool {

@@ -34,7 +34,7 @@
     "evidence": [
       "aud \"sts.amazonaws.com\" is an audience the trust policy expects"
     ],
-    "message": "Looks like an inbound federation token. This is not validation."
+    "message": "The audience matches what the target expects. The issuer is left to the policy checks, and this is not validation."
   },
   "signature": {
     "verified": false,
