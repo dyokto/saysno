@@ -157,6 +157,7 @@ func TestClassifyDefaultEvidence(t *testing.T) {
 func FuzzClassify(f *testing.F) {
 	f.Add(testjwt.Sign(testjwt.GitHub()))
 	f.Add(testjwt.Sign(testjwt.AWSOutbound()))
+	f.Add(testjwt.Sign(svid("spiffe://example.com/billing")))
 	f.Add(testjwt.SignWithHeader(testjwt.WITHeader(), testjwt.WIT()))
 	f.Add(testjwt.SignWithHeader(map[string]any{"alg": "EdDSA", "typ": "at+jwt"},
 		map[string]any{"scp": 1, "aud": []any{1}}))
@@ -166,6 +167,7 @@ func FuzzClassify(f *testing.F) {
 			return
 		}
 		for _, target := range []Target{{}, {Audiences: []Audience{{Value: "*", Like: true}}, Issuers: []string{"*"},
+			Source: "the trust policy"}, {Unresolved: []string{`StringEquals "${aws:PrincipalTag/aud}"`},
 			Source: "the trust policy"}} {
 			p := Classify(tok, target)
 			if p.Code == "" || p.Message == "" || len(p.Evidence) == 0 {
@@ -201,12 +203,16 @@ func TestClassifySVIDFix(t *testing.T) {
 		"only patterns": {[]Audience{{Value: "sts-*", Like: true}},
 			`an audience that matches "sts-*"`},
 		"StringEquals value with a star": {Exact("sts-*"), `audience "sts-*"`},
+		"no audience to compare":         {nil, "the audience the trust configuration expects"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			p := Classify(tok, Target{Audiences: c.audiences, Source: "the trust policy"})
 			if p.Code != CodeJWTSVID || !strings.Contains(p.Fix, c.want) {
 				t.Fatalf("fix %q, want %q", p.Fix, c.want)
+			}
+			if evidence := strings.Join(p.Evidence, "; "); strings.Contains(evidence, "()") {
+				t.Fatalf("evidence lists no audiences: %s", evidence)
 			}
 		})
 	}

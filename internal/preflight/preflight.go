@@ -226,8 +226,7 @@ func jwtSVID(tok *token.Token, target Target) (report.Preflight, bool) {
 		Inbound: report.Unknown,
 		Evidence: []string{
 			"sub is a SPIFFE ID",
-			fmt.Sprintf("aud %s is not an audience %s expects (%s)", quote(audiences),
-				source(target), quote(values(target.Audiences))),
+			notExpected(audiences, target),
 		},
 		Message: "This is a JWT-SVID addressed to another service. A JWT-SVID can be exchanged at STS or Entra " +
 			"when the target trusts the SPIFFE issuer and the SVID is minted for the target's audience.",
@@ -311,7 +310,20 @@ func svidFix(audiences []Audience) string {
 			return fmt.Sprintf("Fetch a JWT-SVID with audience %q.", audience.Value)
 		}
 	}
+	if len(audiences) == 0 {
+		return "Fetch a JWT-SVID with the audience the trust configuration expects."
+	}
 	return fmt.Sprintf("Fetch a JWT-SVID with an audience that matches %q.", audiences[0].Value)
+}
+
+// notExpected is the evidence that aud is not one the target names. The
+// list is left out when every audience of the target is unresolved.
+func notExpected(audiences []string, target Target) string {
+	if len(target.Audiences) == 0 {
+		return fmt.Sprintf("aud %s is not an audience %s expects", quote(audiences), source(target))
+	}
+	return fmt.Sprintf("aud %s is not an audience %s expects (%s)", quote(audiences), source(target),
+		quote(values(target.Audiences)))
 }
 
 func expects(target Target, audience string) bool {
