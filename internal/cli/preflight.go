@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/dyokto/saysno/internal/awspolicy"
@@ -20,11 +21,16 @@ func classify(tok *token.Token, target preflight.Target) *report.Preflight {
 // awsTarget takes the audiences and providers from the Allow statements
 // that grant sts:AssumeRoleWithWebIdentity. Each audience keeps its
 // condition's operator, since StringEquals compares * and ? literally.
+// Conditions in one statement must all hold, so a statement with more than
+// one :aud condition is not reduced to a list of values: its audiences are
+// unresolved.
 func awsTarget(p *awspolicy.Policy) preflight.Target {
 	var target preflight.Target
 	for _, accept := range awspolicy.Describe(p, "").Accepts {
-		for _, c := range accept.AudienceConditions {
-			found, unresolved := audiences(p, c)
+		conditions := slices.DeleteFunc(slices.Clone(accept.AudienceConditions),
+			func(c awspolicy.Condition) bool { return c.Base == "Null" })
+		for _, c := range conditions {
+			found, unresolved := audiences(p, c, len(conditions) == 1)
 			target.Audiences = append(target.Audiences, found...)
 			target.Unresolved = append(target.Unresolved, unresolved...)
 		}
@@ -39,18 +45,15 @@ func awsTarget(p *awspolicy.Policy) preflight.Target {
 // audiences reads one :aud condition. A value with a policy variable
 // depends on the request, and an operator other than the string ones is
 // not modelled, so those are returned as unresolved rather than compared
-// as text. Null only asks for aud to be present.
-func audiences(p *awspolicy.Policy, c awspolicy.Condition) ([]preflight.Audience, []string) {
-	if c.Base == "Null" {
-		return nil, nil
-	}
+// as text, as is every value when alone is false.
+func audiences(p *awspolicy.Policy, c awspolicy.Condition, alone bool) ([]preflight.Audience, []string) {
 	like := c.Base == "StringLike"
 	fold := c.Base == "StringEqualsIgnoreCase"
 	modelled := like || fold || c.Base == "StringEquals"
 	var found []preflight.Audience
 	var unresolved []string
 	for _, v := range c.Values {
-		if !modelled || (p.Version == "2012-10-17" && strings.Contains(v, "${")) {
+		if !alone || !modelled || (p.Version == "2012-10-17" && strings.Contains(v, "${")) {
 			unresolved = append(unresolved, fmt.Sprintf("%s %q", c.Operator, v))
 			continue
 		}

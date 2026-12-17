@@ -61,17 +61,27 @@ func TestAWSTargetOperators(t *testing.T) {
 }
 
 // An :aud condition that cannot be compared from the claims keeps the
-// default audiences out: the policy asked for something else.
+// default audiences out: the policy asked for something else. Two :aud
+// conditions in one statement must both hold, so neither alone decides.
 func TestAWSTargetUnresolved(t *testing.T) {
-	cases := map[string]string{
-		"policy variable":     `"StringEquals": {"login.example.com:aud": "${aws:PrincipalTag/aud}"}`,
-		"unmodelled operator": `"ArnLike": {"login.example.com:aud": "arn:aws:iam::*:role/x"}`,
+	cases := map[string]struct {
+		condition string
+		want      report.Tri
+	}{
+		"policy variable": {`"StringEquals": {"login.example.com:aud": "${aws:PrincipalTag/aud}"}`,
+			report.Unknown},
+		"unmodelled operator": {`"ArnLike": {"login.example.com:aud": "arn:aws:iam::*:role/x"}`,
+			report.Unknown},
+		"two aud conditions": {`"StringEquals": {"login.example.com:aud": "sts.amazonaws.com"},
+			"StringLike": {"login.example.com:aud": "app-*"}`, report.Unknown},
+		"Null beside StringEquals": {`"StringEquals": {"login.example.com:aud": "sts.amazonaws.com"},
+			"Null": {"login.example.com:aud": "false"}`, report.Pass},
 	}
-	for name, condition := range cases {
+	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			doc := `{"Version": "2012-10-17", "Statement": [{"Effect": "Allow",
 				"Principal": {"Federated": "arn:aws:iam::111122223333:oidc-provider/login.example.com"},
-				"Action": "sts:AssumeRoleWithWebIdentity", "Condition": {` + condition + `}}]}`
+				"Action": "sts:AssumeRoleWithWebIdentity", "Condition": {` + c.condition + `}}]}`
 			policy, err := awspolicy.Parse([]byte(doc))
 			if err != nil {
 				t.Fatal(err)
@@ -82,11 +92,11 @@ func TestAWSTargetUnresolved(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := preflight.Classify(tok, awsTarget(policy))
-			if got.Inbound != report.Unknown {
-				t.Fatalf("inbound %s (%s), want unknown", got.Inbound, got.Code)
+			if got.Inbound != c.want {
+				t.Fatalf("inbound %s (%s), want %s", got.Inbound, got.Code, c.want)
 			}
 			last := got.Evidence[len(got.Evidence)-1]
-			if !strings.Contains(last, "was not compared") {
+			if c.want == report.Unknown && !strings.Contains(last, "was not compared") {
 				t.Fatalf("evidence %q does not name the unresolved condition", got.Evidence)
 			}
 		})
