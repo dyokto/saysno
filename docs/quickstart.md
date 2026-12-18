@@ -44,7 +44,7 @@ Check it is on your `PATH`. A release binary prints its version; a `go install` 
 
 ```console
 $ saysno version
-saysno 0.1.1
+saysno 0.2.0
 ```
 
 ## Get the example files
