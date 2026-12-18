@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Before 1.0, breaking changes bump the minor version and are listed first.
 
+## v0.2.0 (2026-12-18)
+
+- `check` and `decode` now say what kind of token they were given before any policy is read: inbound to AWS or Entra, an AWS outbound token, an access token, or one meant for another audience. A token that is not inbound gets its fix listed first. `--json` adds a `preflight` object; the verdict does not change ([how it decides](docs/how-it-decides.md)).
+- Go 1.27.5 is required, for the net/http and encoding/json fixes.
+
 ## v0.1.1 (2026-12-05)
 
 - Entra: a GitLab flexible credential must match `project_id` as well as `sub`. Without it the result is now cannot evaluate instead of allowed.
