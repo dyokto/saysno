@@ -26,16 +26,16 @@ The [quick start](docs/quickstart.md) goes from install to one refused and one a
 go install github.com/dyokto/saysno@latest
 ```
 
-Binaries for Linux and macOS are on the [releases page](https://github.com/dyokto/saysno/releases). Each comes with an SBOM, a cosign signature and build provenance. To check v0.1.1, download `saysno-0.1.1-checksums.txt`, its `.sigstore.json` bundle and your archive, then:
+Binaries for Linux and macOS are on the [releases page](https://github.com/dyokto/saysno/releases). Each comes with an SBOM, a cosign signature and build provenance. To check v0.2.0, download `saysno-0.2.0-checksums.txt`, its `.sigstore.json` bundle and your archive, then:
 
 ```bash
 cosign verify-blob \
-  --bundle saysno-0.1.1-checksums.txt.sigstore.json \
-  --certificate-identity https://github.com/dyokto/saysno/.github/workflows/release.yml@refs/tags/v0.1.1 \
+  --bundle saysno-0.2.0-checksums.txt.sigstore.json \
+  --certificate-identity https://github.com/dyokto/saysno/.github/workflows/release.yml@refs/tags/v0.2.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  saysno-0.1.1-checksums.txt
-sha256sum --ignore-missing -c saysno-0.1.1-checksums.txt
-gh attestation verify saysno-0.1.1-linux-amd64.tar.gz -R dyokto/saysno
+  saysno-0.2.0-checksums.txt
+sha256sum --ignore-missing -c saysno-0.2.0-checksums.txt
+gh attestation verify saysno-0.2.0-linux-amd64.tar.gz -R dyokto/saysno
 ```
 
 ## Use
