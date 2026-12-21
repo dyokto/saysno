@@ -169,3 +169,42 @@ func Generic() map[string]any {
 		"exp":   FarFuture,
 	}
 }
+
+// AWSOutbound returns the claims of a token from sts:GetWebIdentityToken,
+// addressed to a service outside AWS. Claim set per
+// https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_token_claims.html
+func AWSOutbound() map[string]any {
+	return map[string]any{
+		"iss": "https://abc123-def456-ghi789-jkl012.tokens.sts.global.api.aws",
+		"aud": "https://api.example.com",
+		"sub": "arn:aws:iam::111122223333:role/DataProcessingRole",
+		"jti": "6f1c2b3a-0000-4000-8000-000000000004",
+		"https://sts.amazonaws.com/": map[string]any{
+			"aws_account":   "111122223333",
+			"source_region": "us-east-1",
+		},
+		"iat": IssuedAt,
+		"exp": FarFuture,
+	}
+}
+
+// WITHeader and WIT are a WIMSE Workload Identity Token, per
+// draft-ietf-wimse-workload-creds-03 §5.1. The cnf key is the fixture key.
+func WITHeader() map[string]any {
+	return map[string]any{"alg": "EdDSA", "typ": "wit+jwt", "kid": KeyID}
+}
+
+// WIT returns the claims of a Workload Identity Token.
+func WIT() map[string]any {
+	pub := Key().Public().(ed25519.PublicKey)
+	return map[string]any{
+		"iss": "https://wimse.example.com",
+		"sub": "spiffe://example.com/payments/api",
+		"cnf": map[string]any{"jwk": map[string]any{
+			"kty": "OKP", "crv": "Ed25519", "alg": "Ed25519", "x": base64.RawURLEncoding.EncodeToString(pub),
+		}},
+		"jti": "6f1c2b3a-0000-4000-8000-000000000005",
+		"iat": IssuedAt,
+		"exp": FarFuture,
+	}
+}

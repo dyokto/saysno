@@ -32,6 +32,8 @@ func fixtureTokens() map[string]string {
 		"gitlab.jwt":         testjwt.Sign(testjwt.GitLab()),
 		"kubernetes.jwt":     testjwt.Sign(testjwt.Kubernetes()),
 		"generic.jwt":        testjwt.Sign(testjwt.Generic()),
+		"aws-outbound.jwt":   testjwt.Sign(testjwt.AWSOutbound()),
+		"wit.jwt":            testjwt.SignWithHeader(testjwt.WITHeader(), testjwt.WIT()),
 	}
 }
 
@@ -97,6 +99,8 @@ func TestGolden(t *testing.T) {
 		{"aws-expired", []string{"check", "--policy", "testdata/aws/trust-immutable.json", "testdata/tokens/github-expired.jwt"}, 1},
 		{"aws-json", []string{"check", "--json", "--policy", "testdata/aws/trust-name-form.json", "testdata/tokens/github-immutable.jwt"}, 1},
 		{"aws-verified", []string{"check", "--verify-jwks", "testdata/jwks.json", "--policy", "testdata/aws/trust-immutable.json", "testdata/tokens/github-immutable.jwt"}, 0},
+		{"aws-outbound", []string{"check", "--policy", "testdata/aws/trust-immutable.json", "testdata/tokens/aws-outbound.jwt"}, 1},
+		{"azure-wit", []string{"check", "--policy", "testdata/azure/fic-subject.json", "testdata/tokens/wit.jwt"}, 1},
 		{"azure-subject", []string{"check", "--policy", "testdata/azure/fic-subject.json", "testdata/tokens/github-azure.jwt"}, 1},
 		{"azure-flexible", []string{"check", "--policy", "testdata/azure/fic-flexible.json", "testdata/tokens/github-azure.jwt"}, 1},
 		{"azure-list", []string{"check", "--policy", "testdata/azure/fic-list.json", "testdata/tokens/github-azure.jwt"}, 0},
@@ -258,5 +262,42 @@ func TestColorOnlyOnTTY(t *testing.T) {
 	Run(context.Background(), args, env)
 	if strings.Contains(out.String(), "\x1b[") {
 		t.Error("colour when stdout is not a terminal")
+	}
+}
+
+// decode and check --json both carry the preflight code, and a token that
+// is not inbound puts its fix first.
+func TestPreflightJSON(t *testing.T) {
+	repoRoot(t)
+	cases := []struct {
+		name string
+		args []string
+		code string
+	}{
+		{"decode inbound", []string{"decode", "testdata/tokens/github-immutable.jwt"}, "inbound"},
+		{"decode WIT", []string{"decode", "testdata/tokens/wit.jwt"}, "wit"},
+		{"decode AWS outbound", []string{"decode", "testdata/tokens/aws-outbound.jwt"}, "aws_outbound"},
+		{"decode bare claims", []string{"decode", "testdata/tokens/generic.jwt"}, "ambiguous"},
+		{"check AWS outbound", []string{"check", "--json", "--policy", "testdata/aws/trust-immutable.json",
+			"testdata/tokens/aws-outbound.jwt"}, "aws_outbound"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			env, out, errb := testEnv("")
+			Run(context.Background(), tc.args, env)
+			var got struct {
+				Preflight report.Preflight `json:"preflight"`
+				Hints     []report.Hint    `json:"hints"`
+			}
+			if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+				t.Fatalf("%v\nstderr: %s", err, errb)
+			}
+			if got.Preflight.Code != tc.code {
+				t.Fatalf("preflight code %q, want %q", got.Preflight.Code, tc.code)
+			}
+			if tc.args[0] == "check" && (len(got.Hints) == 0 || got.Hints[0].Kind != "preflight_"+tc.code) {
+				t.Fatalf("preflight hint is not first: %+v", got.Hints)
+			}
+		})
 	}
 }

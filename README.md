@@ -10,6 +10,11 @@ AWS returned `Not authorized to perform sts:AssumeRoleWithWebIdentity` or Entra 
 
 saysno compares a federated OIDC token with an AWS IAM role trust policy or Microsoft Entra federated identity credentials. It shows expected and actual values side by side. The default check runs offline.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="demo/demo-dark.gif">
+  <img alt="saysno check on a GitHub Actions token whose sub is in the immutable-ID form: the name-form AWS trust policy fails on sub, saysno says DENIED and prints the pattern to use; with the fixed policy every check passes and the verdict is ALLOWED" src="demo/demo-light.gif" width="800">
+</picture>
+
 > [!IMPORTANT]
 > saysno is pre-alpha. A check it cannot evaluate is reported as "cannot evaluate", never as allowed. Flags and output may change.
 
@@ -19,7 +24,17 @@ saysno compares a federated OIDC token with an AWS IAM role trust policy or Micr
 go install github.com/dyokto/saysno@latest
 ```
 
-Binaries for Linux and macOS are on the [releases page](https://github.com/dyokto/saysno/releases). Each comes with an SBOM, a cosign signature and build provenance (`gh attestation verify <file> -R dyokto/saysno`).
+Binaries for Linux and macOS are on the [releases page](https://github.com/dyokto/saysno/releases). Each comes with an SBOM, a cosign signature and build provenance. To check v0.2.0, download `saysno-0.2.0-checksums.txt`, its `.sigstore.json` bundle and your archive, then:
+
+```bash
+cosign verify-blob \
+  --bundle saysno-0.2.0-checksums.txt.sigstore.json \
+  --certificate-identity https://github.com/dyokto/saysno/.github/workflows/release.yml@refs/tags/v0.2.0 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  saysno-0.2.0-checksums.txt
+sha256sum --ignore-missing -c saysno-0.2.0-checksums.txt
+gh attestation verify saysno-0.2.0-linux-amd64.tar.gz -R dyokto/saysno
+```
 
 ## Try an AWS denial offline
 
@@ -29,7 +44,7 @@ From a [saysno checkout](docs/quickstart.md), run these commands separately. Bot
 saysno check --at 2026-12-03T09:05:00Z --policy testdata/aws/trust-name-form.json testdata/tokens/github-immutable.jwt
 ```
 
-The first command exits `1`. The policy expects repository names, but the token's `sub` also contains immutable IDs.
+The first command exits `1`. The policy expects repository names, but the token's `sub` also contains [immutable IDs](https://github.blog/changelog/2026-04-23-immutable-subject-claims-for-github-actions-oidc-tokens/).
 
 ```text
   FAIL     StringLike token.actions.githubusercontent.com:sub
@@ -67,6 +82,21 @@ saysno reverse --policy trust.json --issuer github  # what does this policy acce
 saysno decode  token.jwt                            # claims only
 ```
 
+## What it checks
+
+- AWS role trust policies, the way STS evaluates `sts:AssumeRoleWithWebIdentity`: `Principal.Federated` against the token issuer, `Action` / `NotAction`, the condition keys AWS maps from the token (`sub`, `aud`, `amr`, `email`, `oaud`, and the GitHub claims listed in [how it decides](docs/how-it-decides.md)), the `String*`, `Null`, `...IfExists` and set operators, explicit Deny over Allow, and `sts:TagSession` when the token carries session tags.
+- Entra federated identity credentials: exact issuer, subject and audience, and flexible credentials whose `claimsMatchingExpression` uses only the claims and operators Entra documents for that issuer.
+- `exp` and `nbf`, and the signature when you pass `--verify-jwks`.
+- Whether the token is an inbound federation token in the first place, and not an AWS outbound token, a WIMSE workload identity token, an access token or a JWT-SVID for another service. From the claims only; it is not validation.
+
+The rules are in [docs/how-it-decides.md](docs/how-it-decides.md), with the specifications and every deviation in [SPEC-MAP.md](SPEC-MAP.md).
+
+## What it does not check
+
+- Anything it would have to ask AWS, Azure or the issuer: whether the IAM OIDC provider exists and which client IDs it lists, resource control policies, Conditional Access. The output lists these under "not checked".
+- AWS `Numeric*`, `Date*`, `IpAddress`, `Arn*` and `Binary*` conditions: reported as cannot evaluate ([deviations](SPEC-MAP.md#deviations)).
+- GCP Workload Identity Federation. Planned for v0.2.
+
 ## Documentation
 
 [Docs site](https://dyokto.github.io/saysno/)
@@ -79,11 +109,11 @@ saysno decode  token.jwt                            # claims only
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Commits need a DCO sign-off.
+The smallest useful change is a fixture: a policy under [testdata/aws/](testdata/aws/) or [testdata/azure/](testdata/azure/), a row for it in the golden table in `internal/cli/cli_test.go`, then `make fixtures`. See [CONTRIBUTING.md](CONTRIBUTING.md); commits need a DCO sign-off.
 
 ## Security
 
-Do not open a public issue for a vulnerability. Follow [SECURITY.md](SECURITY.md).
+Report a vulnerability in saysno through [private vulnerability reporting](https://github.com/dyokto/saysno/security/advisories/new), not a public issue. [SECURITY.md](SECURITY.md) has the policy.
 
 ## License
 

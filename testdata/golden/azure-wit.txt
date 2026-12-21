@@ -1,0 +1,43 @@
+token  oidc  alg EdDSA  kid saysno-fixture-1
+  iss  https://wimse.example.com
+  sub  spiffe://example.com/payments/api
+  aud  
+preflight  NOT INBOUND  wit
+  typ is "wit+jwt"
+  cnf.jwk holds the workload's public key
+signature  NOT VERIFIED  pass --verify-jwks <url|file> to check it; the verdict below assumes the signature is valid
+target  azure-federated-credential  testdata/azure/fic-subject.json
+  1 credential(s); any one matching is enough
+
+token checks
+  PASS     exp
+           actual    "2026-12-03T09:01:00Z"
+
+Credential[0] github-main  does not apply
+  FAIL     issuer
+           expected  "https://token.actions.githubusercontent.com"
+           actual    "https://wimse.example.com"
+  FAIL     audiences
+           expected  "api://AzureADTokenExchange"
+           actual    (none)
+           note      token has no usable aud claim
+  FAIL     subject
+           expected  "repo:octo-org/deploy-app:ref:refs/heads/main"
+           actual    "spiffe://example.com/payments/api"
+
+verdict  DENIED  no federated identity credential matches the token
+
+likely fix
+  1. This is a WIMSE Workload Identity Token. A workload presents it to another
+     workload with a proof of possession of the cnf key; it is not an OIDC token
+     for STS or Entra. Give the cloud an OIDC token from the workload's identity
+     provider, issued for the audience the trust configuration expects.
+  2. No credential has issuer "https://wimse.example.com" (configured:
+     https://token.actions.githubusercontent.com). Entra reports AADSTS700211.
+     The comparison is exact, including a trailing slash.
+
+not checked (outside the inputs)
+  - that the application or user-assigned managed identity the client asked for
+    is the one these credentials belong to
+  - Conditional Access for workload identities and other tenant policies
+  - the token signature (no --verify-jwks)
