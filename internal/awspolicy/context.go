@@ -45,7 +45,9 @@ type KeyInfo struct {
 // GitHub (token.actions.githubusercontent.com) adds actor, actor_id,
 // job_workflow_ref, repository, repository_id, repository_owner_id,
 // workflow, ref, environment, enterprise_id.
-// CircleCI maps its project ID only for organization issuers.
+// CircleCI (oidc.circleci.com/org/<org-id>) adds oidc.circleci.com/project-id,
+// per the CircleCI tab of the same page:
+// https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#circleci
 func mappedKey(suffix, provider string) bool {
 	switch suffix {
 	case "amr", "aud", "email", "oaud", "sub":

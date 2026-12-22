@@ -293,3 +293,17 @@ func TestCircleCIProjectKey(t *testing.T) {
 		}
 	}
 }
+
+func TestCircleCIProjectKeyEdges(t *testing.T) {
+	const key = "oidc.circleci.com/org/12345:oidc.circleci.com/project-id"
+	claims := testjwt.With(testjwt.Generic(), "iss", "https://oidc.circleci.com/org/12345")
+	claims["oidc.circleci.com/project-id"] = map[string]any{"id": "project-a"}
+	if got := NewContext(decode(t, claims), nil).Lookup(key); got.State != Unknown {
+		t.Errorf("non-string project: %+v", got)
+	}
+	claims = testjwt.With(testjwt.Generic(), "iss", "oidc.circleci.com/org/12345")
+	claims["oidc.circleci.com/project-id"] = "project-a"
+	if got := NewContext(decode(t, claims), nil).Lookup(key); got.State != Unmapped {
+		t.Errorf("issuer without https: %+v", got)
+	}
+}
