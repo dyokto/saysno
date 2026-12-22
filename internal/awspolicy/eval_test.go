@@ -261,3 +261,35 @@ func TestNoHintsWhenAllowed(t *testing.T) {
 		t.Fatalf("verdict %s hints %v", ev.Verdict, ev.Hints)
 	}
 }
+
+func TestCircleCIProjectKey(t *testing.T) {
+	const project = "oidc.circleci.com/project-id"
+	for _, tc := range []struct {
+		provider string
+		mapped   bool
+	}{
+		{"oidc.circleci.com/org/12345", true},
+		{"oidc.circleci.com/org/", false},
+		{"oidc.circleci.com/org/12345/extra", false},
+		{"login.example.com", false},
+	} {
+		claims := testjwt.With(testjwt.Generic(), "iss", "https://"+tc.provider)
+		key := tc.provider + ":" + project
+		if provKeyUnmapped(key, []string{tc.provider}) == tc.mapped {
+			t.Errorf("reverse mapping for %s", key)
+		}
+		ctx := NewContext(decode(t, claims), nil)
+		if tc.mapped && ctx.Lookup(key).State != Absent {
+			t.Error("missing project should be absent")
+		}
+		claims[project] = "project-a"
+		got := NewContext(decode(t, claims), nil).Lookup(key)
+		if tc.mapped {
+			if got.State != Present || len(got.Values) != 1 || got.Values[0] != "project-a" {
+				t.Errorf("project: %+v", got)
+			}
+		} else if got.State != Unmapped {
+			t.Errorf("%s: %+v", key, got)
+		}
+	}
+}

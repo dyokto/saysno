@@ -237,7 +237,7 @@ func provKeyUnmapped(key string, provs []string) bool {
 	for _, p := range provs {
 		suffix, ok := strings.CutPrefix(lk, strings.ToLower(p)+":")
 		if ok {
-			return !mappedKey(suffix, p == "token.actions.githubusercontent.com")
+			return !mappedKey(suffix, p)
 		}
 	}
 	return false
