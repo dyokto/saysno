@@ -96,6 +96,27 @@ jobs:
           claude_args: |
             --allowedTools "Read,Grep,Glob,Write,mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
 
+      # Emit only fixed labels. The execution file may contain PR text or credentials.
+      - name: Classify a failed review
+        if: failure() && steps.claude.outcome == 'failure'
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          if [ ! -s "$EXECUTION_FILE" ]; then
+            echo 'Review diagnostic unavailable'
+            exit 0
+          fi
+          jq -rs '
+            [.. | objects | select(.type == "result" and .is_error == true)] | last
+            | [.error, .result, .errors, .api_error_status] | tostring | ascii_downcase
+            | if test("authentication_error|invalid (oauth )?token|token (has )?expired|unauthorized|\\b401\\b") then "Authentication error"
+              elif test("rate_limit|rate limit|usage limit|\\b429\\b") then "Usage limit"
+              elif test("billing_error|credit balance") then "Billing error"
+              elif test("permission_error|forbidden|\\b403\\b") then "Access denied"
+              elif test("overloaded_error|api_error|\\b(500|502|503|529)\\b") then "Service error"
+              else "Unclassified review failure" end
+          ' "$EXECUTION_FILE" 2>/dev/null || echo 'Review diagnostic unavailable'
+
       - name: Report refused tool calls
         if: always()
         env:
