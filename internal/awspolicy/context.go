@@ -45,13 +45,19 @@ type KeyInfo struct {
 // GitHub (token.actions.githubusercontent.com) adds actor, actor_id,
 // job_workflow_ref, repository, repository_id, repository_owner_id,
 // workflow, ref, environment, enterprise_id.
-func mappedKey(suffix string, github bool) bool {
+// CircleCI (oidc.circleci.com/org/<org-id>) adds oidc.circleci.com/project-id,
+// per the CircleCI tab of the same page:
+// https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#circleci
+func mappedKey(suffix, provider string) bool {
 	switch suffix {
 	case "amr", "aud", "email", "oaud", "sub":
 		return true
 	case "actor", "actor_id", "job_workflow_ref", "repository", "repository_id",
 		"repository_owner_id", "workflow", "ref", "environment", "enterprise_id":
-		return github
+		return provider == "token.actions.githubusercontent.com"
+	case "oidc.circleci.com/project-id":
+		org, ok := strings.CutPrefix(provider, "oidc.circleci.com/org/")
+		return ok && org != "" && !strings.ContainsAny(org, "/?#")
 	}
 	return false
 }
@@ -61,7 +67,7 @@ func mappedKey(suffix string, github bool) bool {
 type Context struct {
 	Provider string // issuer without https://, the IAM OIDC provider name
 	tok      *token.Token
-	github   bool
+	issuer   string
 	extra    map[string][]string // lowercased key -> values, from --context
 }
 
@@ -71,8 +77,11 @@ func NewContext(tok *token.Token, extra map[string][]string) *Context {
 	c := &Context{
 		Provider: token.ProviderName(tok.Issuer()),
 		tok:      tok,
-		github:   tok.Issuer() == token.GitHubIssuer,
-		extra:    map[string][]string{},
+
+		extra: map[string][]string{},
+	}
+	if strings.HasPrefix(tok.Issuer(), "https://") {
+		c.issuer = c.Provider
 	}
 	for k, v := range extra {
 		c.extra[strings.ToLower(k)] = v
@@ -101,7 +110,7 @@ func (c *Context) Lookup(key string) KeyInfo {
 }
 
 func (c *Context) lookupClaim(suffix string) KeyInfo {
-	if !mappedKey(suffix, c.github) {
+	if !mappedKey(suffix, c.issuer) {
 		note := "AWS does not map a \"" + suffix + "\" key for this provider"
 		if _, has := c.tok.Claims[suffix]; has {
 			note += " even though the token has that claim"
