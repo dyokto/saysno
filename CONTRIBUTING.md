@@ -35,5 +35,5 @@ Every commit must be signed off under the [Developer Certificate of Origin](http
 - A change to how a policy is evaluated cites the provider documentation section it follows, in a doc comment, and comes with table tests, including at least one case that must be denied.
 - No evidence is never a pass. An operator, claim shape or expression saysno does not understand is "cannot evaluate" (exit 2), never "allowed". A result that only holds because of an assumption is reported as unknown.
 - Fixtures under `testdata/` are generated: change the helpers in `internal/testjwt` or the token list in `internal/cli/cli_test.go`, then run `make fixtures` and commit the result.
-- `--json` (`saysno.result/v1`, `saysno.reverse/v1`) and the exit codes are an API.
+- `--json` (`saysno.result/v1`, `saysno.reverse/v1`), `decode` (`saysno.decode/v1`) and the exit codes are an API; [docs/stability.md](docs/stability.md) says what may change. `TestContractFields` fails when a field goes away.
 - No new dependency without a sentence in the pull request saying what it replaces and why the standard library is not enough.

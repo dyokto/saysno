@@ -1,0 +1,75 @@
+{
+  "claims": {
+    "actor": "octocat",
+    "actor_id": "583231",
+    "aud": "sts.amazonaws.com",
+    "event_name": "push",
+    "exp": 4102444800,
+    "iat": 1796288400,
+    "iss": "https://token.actions.githubusercontent.com",
+    "job_workflow_ref": "octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main",
+    "job_workflow_sha": "0123456789abcdef0123456789abcdef01234567",
+    "jti": "6f1c2b3a-0000-4000-8000-000000000001",
+    "nbf": 1796288395,
+    "ref": "refs/heads/main",
+    "ref_protected": "true",
+    "ref_type": "branch",
+    "repository": "octo-org/deploy-app",
+    "repository_id": "2000002",
+    "repository_owner": "octo-org",
+    "repository_owner_id": "1000001",
+    "repository_visibility": "private",
+    "run_attempt": "1",
+    "run_id": "9000000001",
+    "run_number": "42",
+    "runner_environment": "github-hosted",
+    "sha": "0123456789abcdef0123456789abcdef01234567",
+    "sub": "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main",
+    "workflow": "deploy",
+    "workflow_ref": "octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main",
+    "workflow_sha": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "header": {
+    "alg": "EdDSA",
+    "kid": "saysno-fixture-1",
+    "typ": "JWT"
+  },
+  "kind": "github-actions",
+  "preflight": {
+    "code": "inbound",
+    "inbound": "pass",
+    "evidence": [
+      "aud \"sts.amazonaws.com\" is an audience STS or Entra usually expects"
+    ],
+    "message": "The audience matches what the target expects. The issuer is left to the policy checks, and this is not validation."
+  },
+  "saysno_version": "test",
+  "schema": "saysno.decode/v1",
+  "signature": "not verified; decode never checks it",
+  "token": {
+    "kind": "github-actions",
+    "issuer": "https://token.actions.githubusercontent.com",
+    "subject": "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main",
+    "subject_form": "immutable",
+    "audience": [
+      "sts.amazonaws.com"
+    ],
+    "expires": "2100-01-01T00:00:00Z",
+    "alg": "EdDSA",
+    "kid": "saysno-fixture-1",
+    "highlights": {
+      "actor": "octocat",
+      "actor_id": "583231",
+      "event_name": "push",
+      "job_workflow_ref": "octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main",
+      "ref": "refs/heads/main",
+      "ref_type": "branch",
+      "repository": "octo-org/deploy-app",
+      "repository_id": "2000002",
+      "repository_owner": "octo-org",
+      "repository_owner_id": "1000001",
+      "workflow_ref": "octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main"
+    }
+  },
+  "verified": false
+}

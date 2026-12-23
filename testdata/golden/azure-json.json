@@ -1,0 +1,145 @@
+{
+  "schema": "saysno.result/v1",
+  "saysno_version": "test",
+  "verdict": "denied",
+  "reason": "no federated identity credential matches the token",
+  "token": {
+    "kind": "github-actions",
+    "issuer": "https://token.actions.githubusercontent.com",
+    "subject": "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main",
+    "subject_form": "immutable",
+    "audience": [
+      "api://AzureADTokenExchange"
+    ],
+    "expires": "2100-01-01T00:00:00Z",
+    "alg": "EdDSA",
+    "kid": "saysno-fixture-1",
+    "highlights": {
+      "actor": "octocat",
+      "actor_id": "583231",
+      "event_name": "push",
+      "job_workflow_ref": "octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main",
+      "ref": "refs/heads/main",
+      "ref_type": "branch",
+      "repository": "octo-org/deploy-app",
+      "repository_id": "2000002",
+      "repository_owner": "octo-org",
+      "repository_owner_id": "1000001",
+      "workflow_ref": "octo-org/deploy-app/.github/workflows/deploy.yml@refs/heads/main"
+    }
+  },
+  "preflight": {
+    "code": "inbound",
+    "inbound": "pass",
+    "evidence": [
+      "aud \"api://AzureADTokenExchange\" is an audience the federated credential expects"
+    ],
+    "message": "The audience matches what the target expects. The issuer is left to the policy checks, and this is not validation."
+  },
+  "signature": {
+    "verified": false,
+    "checked": false,
+    "note": "pass --verify-jwks <url|file> to check it; the verdict below assumes the signature is valid"
+  },
+  "target": {
+    "type": "azure-federated-credential",
+    "source": "testdata/azure/fic-flexible.json",
+    "detail": "1 credential(s); any one matching is enough"
+  },
+  "preconditions": [
+    {
+      "kind": "time",
+      "label": "exp",
+      "expected": [
+        "before 2100-01-01T00:00:00Z"
+      ],
+      "actual": [
+        "2026-12-03T09:01:00Z"
+      ],
+      "status": "pass"
+    },
+    {
+      "kind": "time",
+      "label": "nbf",
+      "expected": [
+        "on or after 2026-12-03T08:59:55Z"
+      ],
+      "actual": [
+        "2026-12-03T09:01:00Z"
+      ],
+      "status": "pass"
+    }
+  ],
+  "groups": [
+    {
+      "name": "Credential[0] github-any-branch (flexible)",
+      "status": "fail",
+      "checks": [
+        {
+          "kind": "issuer",
+          "label": "issuer",
+          "expected": [
+            "https://token.actions.githubusercontent.com"
+          ],
+          "actual": [
+            "https://token.actions.githubusercontent.com"
+          ],
+          "status": "pass"
+        },
+        {
+          "kind": "audience",
+          "label": "audiences",
+          "expected": [
+            "api://AzureADTokenExchange"
+          ],
+          "actual": [
+            "api://AzureADTokenExchange"
+          ],
+          "status": "pass"
+        },
+        {
+          "kind": "expression",
+          "label": "claims['sub'] matches",
+          "operator": "matches",
+          "key": "sub",
+          "expected": [
+            "repo:octo-org/deploy-app:ref:refs/heads/*"
+          ],
+          "actual": [
+            "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main"
+          ],
+          "status": "fail"
+        },
+        {
+          "kind": "expression",
+          "label": "claims['repository_id'] eq",
+          "operator": "eq",
+          "key": "repository_id",
+          "expected": [
+            "2000002"
+          ],
+          "actual": [
+            "2000002"
+          ],
+          "status": "pass"
+        }
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "kind": "expression",
+      "message": "Credential[0] github-any-branch (flexible): claims['sub'] matches \"repo:octo-org/deploy-app:ref:refs/heads/*\" fails for sub \"repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main\"; Entra reports AADSTS700213."
+    },
+    {
+      "kind": "immutable_sub",
+      "message": "The token's sub uses GitHub's immutable-ID form (repo:octo-org@1000001/deploy-app@2000002:...), but the trust pattern \"repo:octo-org/deploy-app:ref:refs/heads/*\" uses the name form. Repositories created, renamed or transferred after 2026-07-15 (or opted in) send the immutable form, so name-based patterns stop matching.",
+      "suggestion": "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/*"
+    }
+  ],
+  "not_checked": [
+    "that the application or user-assigned managed identity the client asked for is the one these credentials belong to",
+    "Conditional Access for workload identities and other tenant policies",
+    "the token signature (no --verify-jwks)"
+  ]
+}

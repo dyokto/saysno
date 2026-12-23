@@ -1,0 +1,119 @@
+{
+  "schema": "saysno.reverse/v1",
+  "saysno_version": "test",
+  "source": "testdata/aws/trust-broad.json",
+  "accepts": [
+    {
+      "statement": "Statement[0] OrgWide",
+      "providers": [
+        "token.actions.githubusercontent.com"
+      ],
+      "audiences": [],
+      "subjects": [
+        {
+          "operator": "StringLike",
+          "pattern": "repo:octo-org/*",
+          "meaning": "every repository of octo-org, any branch, tag, pull request or environment"
+        }
+      ],
+      "excluded": [],
+      "other_conditions": [],
+      "any_subject": false
+    },
+    {
+      "statement": "Statement[1] Staging",
+      "providers": [
+        "token.actions.githubusercontent.com"
+      ],
+      "audiences": [
+        "sts.amazonaws.com"
+      ],
+      "subjects": [
+        {
+          "operator": "StringEquals",
+          "pattern": "repo:octo-org/staging-*:ref:refs/heads/main",
+          "meaning": "exactly this text; * and ? are not wildcards under StringEquals"
+        }
+      ],
+      "excluded": [],
+      "other_conditions": [
+        "StringEquals token.actions.githubusercontent.com:repository_owner \"octo-org\""
+      ],
+      "any_subject": false
+    },
+    {
+      "statement": "Statement[2] Anything",
+      "providers": [
+        "token.actions.githubusercontent.com"
+      ],
+      "audiences": [],
+      "subjects": [
+        {
+          "operator": "ForAllValues:StringLike",
+          "pattern": "repo:*:ref:refs/heads/main",
+          "meaning": "subjects matching \"repo:*:ref:refs/heads/main\""
+        }
+      ],
+      "excluded": [],
+      "other_conditions": [],
+      "any_subject": false
+    }
+  ],
+  "denies": [],
+  "findings": [
+    {
+      "severity": "critical",
+      "statement": "Statement[2] Anything",
+      "key": "token.actions.githubusercontent.com:sub",
+      "message": "sub pattern \"repo:*:ref:refs/heads/main\" matches repositories of every GitHub owner."
+    },
+    {
+      "severity": "high",
+      "statement": "Statement[0] OrgWide",
+      "key": "token.actions.githubusercontent.com:sub",
+      "message": "sub pattern \"repo:octo-org/*\" accepts every repository of octo-org, including repositories created later, on any branch, tag, environment or pull_request run."
+    },
+    {
+      "severity": "high",
+      "statement": "Statement[2] Anything",
+      "key": "token.actions.githubusercontent.com:sub",
+      "message": "ForAllValues:StringLike on the single-valued key token.actions.githubusercontent.com:sub: ForAllValues is true when the key is missing, and AWS advises against set operators on single-valued keys. Use StringLike."
+    },
+    {
+      "severity": "medium",
+      "statement": "Statement[0] OrgWide",
+      "key": "aud",
+      "message": "No condition on aud: any audience the IAM OIDC provider lists as a client ID is accepted."
+    },
+    {
+      "severity": "medium",
+      "statement": "Statement[0] OrgWide",
+      "key": "sub",
+      "message": "Name-based GitHub subjects (repo:octo-org/*) without a repository_id or repository_owner_id condition. A deleted or renamed owner name can be registered by someone else, and repositories created, renamed or transferred after 2026-07-15 send the immutable form repo:OWNER@ID/REPO@ID:..., which these patterns do not match."
+    },
+    {
+      "severity": "medium",
+      "statement": "Statement[1] Staging",
+      "key": "token.actions.githubusercontent.com:repository_owner",
+      "message": "token.actions.githubusercontent.com:repository_owner is not a key AWS populates for this provider, so StringEquals can never be true (or, if negated, is always true)."
+    },
+    {
+      "severity": "medium",
+      "statement": "Statement[1] Staging",
+      "key": "token.actions.githubusercontent.com:sub",
+      "message": "StringEquals \"repo:octo-org/staging-*:ref:refs/heads/main\": StringEquals compares * and ? literally, so this value only matches a subject that contains those characters. Use StringLike."
+    },
+    {
+      "severity": "medium",
+      "statement": "Statement[1] Staging",
+      "key": "sub",
+      "message": "Name-based GitHub subjects (repo:octo-org/staging-*:ref:refs/heads/main) without a repository_id or repository_owner_id condition. A deleted or renamed owner name can be registered by someone else, and repositories created, renamed or transferred after 2026-07-15 send the immutable form repo:OWNER@ID/REPO@ID:..., which these patterns do not match."
+    },
+    {
+      "severity": "medium",
+      "statement": "Statement[2] Anything",
+      "key": "aud",
+      "message": "No condition on aud: any audience the IAM OIDC provider lists as a client ID is accepted."
+    }
+  ]
+}

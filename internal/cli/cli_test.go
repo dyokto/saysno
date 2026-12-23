@@ -104,6 +104,11 @@ func TestGolden(t *testing.T) {
 		{"azure-subject", []string{"check", "--policy", "testdata/azure/fic-subject.json", "testdata/tokens/github-azure.jwt"}, 1},
 		{"azure-flexible", []string{"check", "--policy", "testdata/azure/fic-flexible.json", "testdata/tokens/github-azure.jwt"}, 1},
 		{"azure-list", []string{"check", "--policy", "testdata/azure/fic-list.json", "testdata/tokens/github-azure.jwt"}, 0},
+		{"aws-allowed-json", []string{"check", "--json", "--policy", "testdata/aws/trust-immutable.json", "testdata/tokens/github-immutable.jwt"}, 0},
+		{"azure-json", []string{"check", "--json", "--policy", "testdata/azure/fic-flexible.json", "testdata/tokens/github-azure.jwt"}, 1},
+		{"cannot-evaluate-json", []string{"check", "--json", "--policy", "testdata/aws/trust-immutable.json", "x.y.z"}, 2},
+		{"decode-json", []string{"decode", "testdata/tokens/github-immutable.jwt"}, 0},
+		{"reverse-json", []string{"reverse", "--json", "--policy", "testdata/aws/trust-broad.json"}, 1},
 		{"reverse-broad", []string{"reverse", "--policy", "testdata/aws/trust-broad.json"}, 1},
 		{"reverse-immutable", []string{"reverse", "--policy", "testdata/aws/trust-immutable.json", "--issuer", "github"}, 0},
 	}

@@ -44,8 +44,8 @@ type Acceptance struct {
 	Providers  []string      `json:"providers"`
 	Audiences  []string      `json:"audiences"`
 	Subjects   []SubjectRule `json:"subjects"`
-	Excluded   []SubjectRule `json:"excluded,omitempty"`
-	Other      []string      `json:"other_conditions,omitempty"`
+	Excluded   []SubjectRule `json:"excluded"`
+	Other      []string      `json:"other_conditions"`
 	AnySubject bool          `json:"any_subject"`
 
 	// AudienceConditions are the conditions Audiences came from, so a
@@ -60,7 +60,7 @@ type Reverse struct {
 	Source   string       `json:"source"`
 	Issuer   string       `json:"issuer_filter,omitempty"`
 	Accepts  []Acceptance `json:"accepts"`
-	Denies   []string     `json:"denies,omitempty"`
+	Denies   []string     `json:"denies"`
 	Findings []Finding    `json:"findings"`
 }
 
@@ -92,7 +92,7 @@ func ProviderAlias(s string) string {
 // patterns that accept more than intended. provider, if not empty, limits
 // the report to statements that trust that provider.
 func Describe(p *Policy, provider string) *Reverse {
-	r := &Reverse{Schema: ReverseSchema, Issuer: provider}
+	r := &Reverse{Schema: ReverseSchema, Issuer: provider, Denies: []string{}}
 	for _, st := range p.Statements {
 		name := statementName(st)
 		if !webIdentityAction(st) {
@@ -138,7 +138,9 @@ func isAudKey(key string) bool     { return strings.HasSuffix(strings.ToLower(ke
 
 func describeStatement(st Statement, provs []string, r *Reverse) Acceptance {
 	name := statementName(st)
-	a := Acceptance{Statement: name, Providers: provs}
+	// Lists are never nil, so the JSON has [] and not null: no aud condition is
+	// an empty audiences list, and any_subject says whether sub is unrestricted.
+	a := Acceptance{Statement: name, Providers: provs, Audiences: []string{}, Subjects: []SubjectRule{}, Excluded: []SubjectRule{}, Other: []string{}}
 	find := func(sev Severity, key, format string, args ...any) {
 		r.Findings = append(r.Findings, Finding{Severity: sev, Statement: name, Key: key, Message: fmt.Sprintf(format, args...)})
 	}
