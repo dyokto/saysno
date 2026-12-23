@@ -15,8 +15,7 @@ saysno compares a federated OIDC token with an AWS IAM role trust policy or Micr
   <img alt="saysno check on a GitHub Actions token whose sub is in the immutable-ID form: the name-form AWS trust policy fails on sub, saysno says DENIED and prints the pattern to use; with the fixed policy every check passes and the verdict is ALLOWED" src="demo/demo-light.gif" width="800">
 </picture>
 
-> [!IMPORTANT]
-> saysno is pre-alpha. A check it cannot evaluate is reported as "cannot evaluate", never as allowed. Flags and output may change.
+A check saysno cannot evaluate is reported as "cannot evaluate", never as allowed. Flags, exit codes and JSON output follow the [stability policy](docs/stability.md).
 
 ## Install
 
@@ -24,16 +23,16 @@ saysno compares a federated OIDC token with an AWS IAM role trust policy or Micr
 go install github.com/dyokto/saysno@latest
 ```
 
-Binaries for Linux and macOS are on the [releases page](https://github.com/dyokto/saysno/releases). Each comes with an SBOM, a cosign signature and build provenance. To check v0.2.0, download `saysno-0.2.0-checksums.txt`, its `.sigstore.json` bundle and your archive, then:
+Binaries for Linux and macOS are on the [releases page](https://github.com/dyokto/saysno/releases). Each comes with an SBOM, a cosign signature and build provenance. To check v1.0.0, download `saysno-1.0.0-checksums.txt`, its `.sigstore.json` bundle and your archive, then:
 
 ```bash
 cosign verify-blob \
-  --bundle saysno-0.2.0-checksums.txt.sigstore.json \
-  --certificate-identity https://github.com/dyokto/saysno/.github/workflows/release.yml@refs/tags/v0.2.0 \
+  --bundle saysno-1.0.0-checksums.txt.sigstore.json \
+  --certificate-identity https://github.com/dyokto/saysno/.github/workflows/release.yml@refs/tags/v1.0.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  saysno-0.2.0-checksums.txt
-sha256sum --ignore-missing -c saysno-0.2.0-checksums.txt
-gh attestation verify saysno-0.2.0-linux-amd64.tar.gz -R dyokto/saysno
+  saysno-1.0.0-checksums.txt
+sha256sum --ignore-missing -c saysno-1.0.0-checksums.txt
+gh attestation verify saysno-1.0.0-linux-amd64.tar.gz -R dyokto/saysno
 ```
 
 ## Try an AWS denial offline
@@ -71,7 +70,7 @@ saysno check --at 2026-12-03T09:05:00Z --policy testdata/aws/trust-immutable.jso
 | `1` | Denied | Compare the failed condition with the intended identity. |
 | `2` | Cannot evaluate or invalid usage | Check the inputs and diagnostics. A missing policy file, for example, yields `cannot_evaluate`. |
 
-For CI, add `--json` and check the [`saysno.result/v1` example](testdata/golden/aws-json.json). The two examples above yield `denied` and `allowed`, respectively. Pin the CLI version and review the [changelog](CHANGELOG.md) before upgrading. Only the [latest release](SECURITY.md#supported-versions) receives fixes.
+For CI, add `--json` and check the [`saysno.result/v1` example](testdata/golden/aws-json.json). The two examples above yield `denied` and `allowed`, respectively. [docs/stability.md](docs/stability.md) lists which fields and values stay the same in 1.x. Only the [latest release](SECURITY.md#supported-versions) receives fixes.
 
 ## Use
 
@@ -95,7 +94,8 @@ The rules are in [docs/how-it-decides.md](docs/how-it-decides.md), with the spec
 
 - Anything it would have to ask AWS, Azure or the issuer: whether the IAM OIDC provider exists and which client IDs it lists, resource control policies, Conditional Access. The output lists these under "not checked".
 - AWS `Numeric*`, `Date*`, `IpAddress`, `Arn*` and `Binary*` conditions: reported as cannot evaluate ([deviations](SPEC-MAP.md#deviations)).
-- GCP Workload Identity Federation. Planned for v0.2.
+- GCP Workload Identity Federation.
+- Its verdicts against live STS or Entra. The rules follow the provider documentation, and the tests run on fixtures.
 
 ## Documentation
 
@@ -105,6 +105,7 @@ The rules are in [docs/how-it-decides.md](docs/how-it-decides.md), with the spec
 - [docs/usage.md](docs/usage.md): inputs, flags, running it in GitHub Actions, full example output, and what is not checked
 - [docs/how-it-decides.md](docs/how-it-decides.md): the AWS and Entra evaluation rules
 - [SPEC-MAP.md](SPEC-MAP.md): specifications and deviations
+- [docs/stability.md](docs/stability.md): what stays the same in 1.x
 - [testdata/golden/](testdata/golden/): the full output for every fixture
 
 ## Contributing

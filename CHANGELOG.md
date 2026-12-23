@@ -1,6 +1,14 @@
 # Changelog
 
-All notable changes are listed here. Before 1.0, breaking changes bump the minor version and are listed first.
+All notable changes are listed here, breaking changes first. [docs/stability.md](docs/stability.md) says what counts as one.
+
+## v1.0.0 (unreleased)
+
+- `reverse --json`: `accepts[].audiences` and `accepts[].subjects` are `[]` when the statement has no such condition. They were `null`.
+- Flags, exit codes and the three JSON schemas are now covered by a [stability policy](docs/stability.md), and a test fails when a v1 field goes away.
+- `decode` prints `saysno_version`, as `check --json` and `reverse --json` do.
+- `saysno version` prints the module version in a `go install` build instead of `dev`.
+- AWS: the CircleCI `oidc.circleci.com/project-id` claim is mapped to its condition key.
 
 ## v0.2.0 (2026-12-18)
 

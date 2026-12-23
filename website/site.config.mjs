@@ -11,8 +11,8 @@ export default {
     'Give saysno the OIDC token your CI job or pod sent and the AWS IAM trust policy or Entra federated credential it was checked against. It runs every check the provider makes, prints each as PASS or FAIL with expected and actual values, and says what to change. It works offline and sends nothing to AWS or Azure.',
   facts: ['Go', 'one static binary', 'offline', 'Apache-2.0'],
   status: {
-    label: 'Pre-alpha (v0.1.0).',
-    text: 'A check saysno cannot evaluate is reported as "cannot evaluate", never as allowed. Flags and output may change.',
+    label: 'v1.0.0.',
+    text: 'A check saysno cannot evaluate is reported as "cannot evaluate", never as allowed. Flags, exit codes and JSON output follow the stability policy.',
   },
   primaryDoc: { slug: 'usage', label: 'Usage' },
   verify:
@@ -23,6 +23,7 @@ export default {
     { src: 'docs/usage.md', slug: 'usage', title: 'Usage', group: 'Guides' },
     { src: 'docs/how-it-decides.md', slug: 'how-it-decides', group: 'Guides' },
     { src: 'SPEC-MAP.md', slug: 'spec-map', title: 'Spec map', group: 'Reference' },
+    { src: 'docs/stability.md', slug: 'stability', group: 'Reference' },
     { src: 'CHANGELOG.md', slug: 'changelog', group: 'Project' },
     { src: 'SECURITY.md', slug: 'security', title: 'Security policy', group: 'Project' },
     { src: 'CONTRIBUTING.md', slug: 'contributing', title: 'Contributing', group: 'Project' },

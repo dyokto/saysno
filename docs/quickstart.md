@@ -40,11 +40,11 @@ sudo dnf install ./saysno_*_linux_amd64.rpm
 
 <!-- /tabs -->
 
-Check it is on your `PATH`. A release binary prints its version; a `go install` build prints `dev`.
+Check it is on your `PATH`. Release binaries and `go install` builds print their version; a build from a checkout prints a pseudo-version or `dev`.
 
 ```console
 $ saysno version
-saysno 0.2.0
+saysno 1.0.0
 ```
 
 ## Get the example files
@@ -124,14 +124,14 @@ Each release has a `checksums.txt` signed keylessly with cosign, an SPDX SBOM pe
 <!-- test: skip -->
 ```console
 $ cosign verify-blob \
-    --bundle saysno-0.1.0-checksums.txt.sigstore.json \
+    --bundle saysno-1.0.0-checksums.txt.sigstore.json \
     --certificate-identity-regexp '^https://github.com/dyokto/saysno/\.github/workflows/release\.yml@refs/tags/v' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-    saysno-0.1.0-checksums.txt
+    saysno-1.0.0-checksums.txt
 Verified OK
-$ sha256sum --ignore-missing -c saysno-0.1.0-checksums.txt
-saysno-0.1.0-linux-amd64.tar.gz: OK
-$ gh attestation verify saysno-0.1.0-linux-amd64.tar.gz -R dyokto/saysno
+$ sha256sum --ignore-missing -c saysno-1.0.0-checksums.txt
+saysno-1.0.0-linux-amd64.tar.gz: OK
+$ gh attestation verify saysno-1.0.0-linux-amd64.tar.gz -R dyokto/saysno
 ```
 
 ## Next

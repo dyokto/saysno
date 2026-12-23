@@ -24,4 +24,4 @@
 - Time checks (`exp`, `nbf`) allow no clock skew.
 - `--verify-jwks` accepts RS256/384/512, PS256/384/512, ES256/384/512 and EdDSA/Ed25519 (RSA keys of 2048 bits or more). It does not fetch the issuer's discovery document; give the `jwks_uri` yourself.
 - Preflight knows only the commercial-partition AWS outbound issuer form (`*.tokens.sts.global.api.aws`), the one AWS documents. A JWT-SVID from `GetWebIdentityToken` with `TokenType` `JWT_SVID` carries the workload identity provider's issuer and is classified by its claims like any other JWT-SVID.
-- GCP Workload Identity Federation: not yet (v0.2).
+- GCP Workload Identity Federation is not supported.

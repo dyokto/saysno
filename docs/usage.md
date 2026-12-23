@@ -13,7 +13,7 @@
 
 - It does not call AWS, Azure or the token issuer. It cannot see whether the IAM OIDC provider exists or which client IDs it lists, resource control policies, or Conditional Access. The output lists these under "not checked".
 - It does not verify the token signature unless you pass `--verify-jwks`. Without it the output says `signature NOT VERIFIED` and the verdict assumes the signature is valid.
-- It does not evaluate GCP Workload Identity Federation attribute conditions (CEL). Planned for v0.2.
+- It does not evaluate GCP Workload Identity Federation attribute conditions (CEL).
 - `reverse` covers AWS trust policies only.
 
 ## Commands and flags
