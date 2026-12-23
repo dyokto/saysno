@@ -1,0 +1,26 @@
+{
+  "schema": "saysno.result/v1",
+  "saysno_version": "test",
+  "verdict": "cannot_evaluate",
+  "reason": "malformed JWT: header is not base64url: illegal base64 data at input byte 0",
+  "token": {
+    "kind": "",
+    "issuer": "",
+    "subject": "",
+    "audience": [],
+    "alg": ""
+  },
+  "signature": {
+    "verified": false,
+    "checked": false,
+    "note": ""
+  },
+  "target": {
+    "type": "",
+    "source": ""
+  },
+  "preconditions": [],
+  "groups": [],
+  "hints": [],
+  "not_checked": []
+}

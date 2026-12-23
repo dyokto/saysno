@@ -11,6 +11,9 @@ import (
 	"github.com/dyokto/saysno/internal/token"
 )
 
+// decodeSchema identifies the JSON output of `saysno decode`.
+const decodeSchema = "saysno.decode/v1"
+
 func runReverse(args []string, env Env) int {
 	var policy, issuer string
 	var asJSON, noColor bool
@@ -34,7 +37,7 @@ func runReverse(args []string, env Env) int {
 	}
 	p, err := awspolicy.Parse(b)
 	if err != nil {
-		fmt.Fprintf(env.Stderr, "saysno: %v (reverse supports AWS trust policies only in v0)\n", err)
+		fmt.Fprintf(env.Stderr, "saysno: %v (reverse supports AWS trust policies only)\n", err)
 		return ExitTrouble
 	}
 	prov := ""
@@ -134,15 +137,23 @@ func runDecode(args []string, env Env) int {
 		fmt.Fprintf(env.Stderr, "saysno: %v\n", err)
 		return ExitTrouble
 	}
+	info, pre := tokenInfo(tok), preflight.Classify(tok, preflight.Target{})
+	if info.Audience == nil {
+		info.Audience = []string{}
+	}
+	if pre.Evidence == nil {
+		pre.Evidence = []string{}
+	}
 	out := map[string]any{
-		"schema":    "saysno.decode/v1",
-		"verified":  false,
-		"kind":      tok.Kind(),
-		"header":    tok.Header,
-		"claims":    tok.Claims,
-		"token":     tokenInfo(tok),
-		"preflight": preflight.Classify(tok, preflight.Target{}),
-		"signature": "not verified; decode never checks it",
+		"schema":         decodeSchema,
+		"saysno_version": env.Version,
+		"verified":       false,
+		"kind":           tok.Kind(),
+		"header":         tok.Header,
+		"claims":         tok.Claims,
+		"token":          info,
+		"preflight":      pre,
+		"signature":      "not verified; decode never checks it",
 	}
 	if err := report.WriteJSON(env.Stdout, out); err != nil {
 		fmt.Fprintf(env.Stderr, "saysno: %v\n", err)

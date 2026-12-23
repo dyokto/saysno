@@ -138,7 +138,9 @@ func isAudKey(key string) bool     { return strings.HasSuffix(strings.ToLower(ke
 
 func describeStatement(st Statement, provs []string, r *Reverse) Acceptance {
 	name := statementName(st)
-	a := Acceptance{Statement: name, Providers: provs}
+	// Lists are never nil, so the JSON has [] and not null: no aud condition is
+	// an empty audiences list, and any_subject says whether sub is unrestricted.
+	a := Acceptance{Statement: name, Providers: provs, Audiences: []string{}, Subjects: []SubjectRule{}}
 	find := func(sev Severity, key, format string, args ...any) {
 		r.Findings = append(r.Findings, Finding{Severity: sev, Statement: name, Key: key, Message: fmt.Sprintf(format, args...)})
 	}
