@@ -8,7 +8,8 @@ import (
 	"testing"
 )
 
-// The v1 fields that docs/stability.md promises. Unlike the golden files this
+// The v1 fields that docs/stability.md promises, with the JSON type of those
+// that are not strings. Unlike the golden files this
 // list is not rewritten by -update: removing or renaming a field fails here
 // and needs a new schema version.
 var contract = map[string]struct {
@@ -19,31 +20,32 @@ var contract = map[string]struct {
 		[]string{"check", "--json", "--policy", "testdata/aws/trust-name-form.json", "testdata/tokens/github-immutable.jwt"},
 		[]string{
 			"schema", "saysno_version", "verdict", "reason",
-			"token.kind", "token.issuer", "token.subject", "token.subject_form", "token.audience", "token.expires", "token.alg", "token.kid", "token.highlights",
-			"preflight.code", "preflight.inbound", "preflight.evidence", "preflight.message",
-			"signature.verified", "signature.checked", "signature.note",
+			"token.kind", "token.issuer", "token.subject", "token.subject_form", "token.audience:list", "token.expires", "token.alg", "token.kid", "token.highlights:object",
+			"preflight.code", "preflight.inbound", "preflight.evidence:list", "preflight.message",
+			"signature.verified:bool", "signature.checked:bool", "signature.note",
 			"target.type", "target.source", "target.detail",
-			"preconditions.kind", "preconditions.label", "preconditions.expected", "preconditions.actual", "preconditions.status",
-			"groups.name", "groups.effect", "groups.status",
-			"groups.checks.kind", "groups.checks.label", "groups.checks.operator", "groups.checks.key", "groups.checks.expected", "groups.checks.actual", "groups.checks.status",
-			"hints.kind", "hints.message", "hints.suggestion", "not_checked",
+			"preconditions:list", "preconditions.kind", "preconditions.label", "preconditions.expected:list", "preconditions.actual:list", "preconditions.status",
+			"groups:list", "groups.name", "groups.effect", "groups.status",
+			"groups.checks:list", "groups.checks.kind", "groups.checks.label", "groups.checks.operator", "groups.checks.key", "groups.checks.expected:list", "groups.checks.actual:list", "groups.checks.status",
+			"hints:list", "hints.kind", "hints.message", "hints.suggestion", "not_checked:list",
 		},
 	},
 	"saysno.reverse/v1": {
 		[]string{"reverse", "--json", "--issuer", "github", "--policy", "testdata/aws/trust-broad.json"},
 		[]string{
 			"schema", "saysno_version", "source", "issuer_filter",
-			"accepts.statement", "accepts.providers", "accepts.audiences", "accepts.any_subject", "accepts.other_conditions",
+			"accepts:list", "accepts.statement", "accepts.providers:list", "accepts.audiences:list", "accepts.any_subject:bool",
+			"accepts.subjects:list", "accepts.excluded:list", "accepts.other_conditions:list", "denies:list",
 			"accepts.subjects.operator", "accepts.subjects.pattern", "accepts.subjects.meaning",
-			"findings.severity", "findings.statement", "findings.key", "findings.message",
+			"findings:list", "findings.severity", "findings.statement", "findings.key", "findings.message",
 		},
 	},
 	"saysno.decode/v1": {
 		[]string{"decode", "testdata/tokens/github-immutable.jwt"},
 		[]string{
-			"schema", "saysno_version", "verified", "kind", "header", "claims", "signature",
-			"token.kind", "token.issuer", "token.subject", "token.audience", "token.alg",
-			"preflight.code", "preflight.inbound", "preflight.evidence", "preflight.message",
+			"schema", "saysno_version", "verified:bool", "kind", "header:object", "claims:object", "signature",
+			"token.kind", "token.issuer", "token.subject", "token.audience:list", "token.alg",
+			"preflight.code", "preflight.inbound", "preflight.evidence:list", "preflight.message",
 		},
 	},
 }
@@ -62,31 +64,59 @@ func TestContractFields(t *testing.T) {
 				t.Fatalf("schema %q, want %q", doc["schema"], schema)
 			}
 			for _, f := range tc.fields {
-				if !hasField(doc, strings.Split(f, ".")) {
-					t.Errorf("%s: field %s is missing", schema, f)
+				path, want, typed := strings.Cut(f, ":")
+				if !typed {
+					want = "string"
+				}
+				got := types(doc, strings.Split(path, "."))
+				if len(got) == 0 {
+					t.Errorf("%s: field %s is missing", schema, path)
+				}
+				for _, g := range got {
+					if g != want {
+						t.Errorf("%s: field %s is a %s, want %s", schema, path, g, want)
+					}
 				}
 			}
 		})
 	}
 }
 
-// hasField looks path up in v. In a list, one element that has it is enough.
-func hasField(v any, path []string) bool {
+// types returns the JSON type of path wherever it is present in v, looking
+// into every element of a list.
+func types(v any, path []string) []string {
 	if len(path) == 0 {
-		return true
+		return []string{jsonType(v)}
 	}
 	switch v := v.(type) {
 	case map[string]any:
-		child, ok := v[path[0]]
-		return ok && hasField(child, path[1:])
-	case []any:
-		for _, e := range v {
-			if hasField(e, path) {
-				return true
-			}
+		if child, ok := v[path[0]]; ok {
+			return types(child, path[1:])
 		}
+	case []any:
+		var out []string
+		for _, e := range v {
+			out = append(out, types(e, path)...)
+		}
+		return out
 	}
-	return false
+	return nil
+}
+
+func jsonType(v any) string {
+	switch v.(type) {
+	case string:
+		return "string"
+	case bool:
+		return "bool"
+	case float64:
+		return "number"
+	case []any:
+		return "list"
+	case map[string]any:
+		return "object"
+	}
+	return "null"
 }
 
 // A list field is [] when it is empty, never null.

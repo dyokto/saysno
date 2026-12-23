@@ -4,8 +4,8 @@ All notable changes are listed here, breaking changes first. [docs/stability.md]
 
 ## v1.0.0 (unreleased)
 
-- `reverse --json`: `accepts[].audiences` and `accepts[].subjects` are `[]` when the statement has no such condition. They were `null`.
-- Flags, exit codes and the three JSON schemas are now covered by a [stability policy](docs/stability.md), and a test fails when a v1 field goes away.
+- `reverse --json`: empty lists are `[]`. `accepts[].audiences` and `accepts[].subjects` were `null`; `accepts[].excluded`, `accepts[].other_conditions` and `denies` were left out.
+- Flags, exit codes and the three JSON schemas are now covered by a [stability policy](docs/stability.md), and a test fails when a v1 field goes away or changes type.
 - `decode` prints `saysno_version`, as `check --json` and `reverse --json` do.
 - `saysno version` prints the module version in a `go install` build instead of `dev`.
 - AWS: the CircleCI `oidc.circleci.com/project-id` claim is mapped to its condition key.

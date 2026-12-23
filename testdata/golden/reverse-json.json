@@ -16,6 +16,8 @@
           "meaning": "every repository of octo-org, any branch, tag, pull request or environment"
         }
       ],
+      "excluded": [],
+      "other_conditions": [],
       "any_subject": false
     },
     {
@@ -33,6 +35,7 @@
           "meaning": "exactly this text; * and ? are not wildcards under StringEquals"
         }
       ],
+      "excluded": [],
       "other_conditions": [
         "StringEquals token.actions.githubusercontent.com:repository_owner \"octo-org\""
       ],
@@ -51,9 +54,12 @@
           "meaning": "subjects matching \"repo:*:ref:refs/heads/main\""
         }
       ],
+      "excluded": [],
+      "other_conditions": [],
       "any_subject": false
     }
   ],
+  "denies": [],
   "findings": [
     {
       "severity": "critical",
