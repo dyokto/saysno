@@ -347,6 +347,7 @@ func TestNotCheckedNamesTheMatchedClaim(t *testing.T) {
 	}{
 		{"azp", testjwt.Generic(), `the azp claim "client-a"`, "client-b"},
 		{"single aud", testjwt.GitHub(), `lists "sts.amazonaws.com"`, "azp"},
+		{"unreadable azp", testjwt.With(testjwt.Generic(), "azp", []any{"client-a"}), "lists the token's azp", "client-"},
 		{"several aud without azp", testjwt.With(testjwt.Generic(), "azp", nil), "exists in the role's account", "client-"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
