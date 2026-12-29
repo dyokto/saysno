@@ -13,6 +13,8 @@ target  aws-trust-policy  testdata/aws/trust-oaud.json
 token checks
   PASS     exp
            actual    "2026-12-03T09:01:00Z"
+  PASS     azp (required with several aud values)
+           actual    "client-a"
 
 Statement[0]  Allow  does not apply
   PASS     Principal.Federated
@@ -38,7 +40,8 @@ likely fix
 
 not checked (outside the inputs)
   - that an IAM OIDC provider for login.example.com exists in the role's account
-    and lists ["client-a", "client-b"] among its client IDs (audiences)
+    and lists the azp claim "client-a" among its client IDs; STS does not match
+    aud when azp is set
   - resource control policies (RCPs) and the role's other settings; an RCP can
     deny sts:AssumeRoleWithWebIdentity
   - the token signature (no --verify-jwks)

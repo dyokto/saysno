@@ -214,12 +214,30 @@ func mappedAlternative(suffix string) string {
 }
 
 func (e *evaluator) notChecked() []string {
-	aud, _ := e.tok.Audience()
 	out := []string{
-		fmt.Sprintf("that an IAM OIDC provider for %s exists in the role's account and lists %s among its client IDs (audiences)", e.ctx.Provider, quoteList(aud)),
+		e.providerNotChecked(),
 		"resource control policies (RCPs) and the role's other settings; an RCP can deny " + ActionAssume,
 	}
 	return out
+}
+
+// providerNotChecked names the claim STS matches against the provider's
+// client IDs: azp when the token has one, else its single aud.
+// https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif
+func (e *evaluator) providerNotChecked() string {
+	msg := fmt.Sprintf("that an IAM OIDC provider for %s exists in the role's account", e.ctx.Provider)
+	if azp, has := e.tok.Claims["azp"]; has {
+		s, ok := token.ScalarString(azp)
+		if !ok || s == "" {
+			return msg + " and lists the token's azp among its client IDs"
+		}
+		return msg + fmt.Sprintf(" and lists the azp claim %q among its client IDs; STS does not match aud when azp is set", s)
+	}
+	aud, _ := e.tok.Audience()
+	if len(aud) != 1 {
+		return msg
+	}
+	return msg + fmt.Sprintf(" and lists %q among its client IDs (audiences)", aud[0])
 }
 
 func first(v []string) string {

@@ -15,7 +15,6 @@
 
 - AWS operators not evaluated (reported as cannot evaluate): `Numeric*`, `Date*`, `Binary*`, `IpAddress`/`NotIpAddress`, `Arn*`, and policy variables with default values (`${key, 'default'}`).
 - A single-valued operator on a multivalued key (`amr`) is reported as cannot evaluate; AWS requires a set operator there.
-- A token with several audiences and no `azp` makes the AWS `:aud` key unknown: AWS does not document which audience it takes.
 - AWS `StringEqualsIgnoreCase` uses Go's Unicode simple case folding; AWS does not document its folding.
 - `{"AWS": "*"}` as the only principal is reported as cannot evaluate; AWS does not document whether it covers web identity callers.
 - `NotPrincipal`, `Resource` and `NotResource` in a trust policy are rejected as invalid.

@@ -309,3 +309,49 @@ func TestCircleCIProjectKeyEdges(t *testing.T) {
 		t.Errorf("issuer without https: %+v", got)
 	}
 }
+
+func TestCheckAudience(t *testing.T) {
+	several := []any{"client-a", "client-b"}
+	for _, tc := range []struct {
+		name    string
+		aud     any
+		azp     any
+		applies bool
+		want    report.Tri
+	}{
+		{"one aud", "client-a", nil, false, ""},
+		{"array of one", []any{"client-a"}, nil, false, ""},
+		{"no aud", nil, nil, false, ""},
+		{"empty array", []any{}, nil, false, ""},
+		{"several with azp", several, "client-a", true, report.Pass},
+		{"several without azp", several, nil, true, report.Fail},
+		{"several with an empty azp", several, "", true, report.Unknown},
+		{"several with a non-string azp", several, []any{"client-a"}, true, report.Unknown},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, ok := CheckAudience(decode(t, testjwt.With(testjwt.Generic(), "aud", tc.aud, "azp", tc.azp)))
+			if ok != tc.applies || c.Status != tc.want {
+				t.Errorf("applies %v status %q, want %v %q", ok, c.Status, tc.applies, tc.want)
+			}
+		})
+	}
+}
+
+func TestNotCheckedNamesTheMatchedClaim(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		claims        map[string]any
+		want, without string
+	}{
+		{"azp", testjwt.Generic(), `the azp claim "client-a"`, "client-b"},
+		{"single aud", testjwt.GitHub(), `lists "sts.amazonaws.com"`, "azp"},
+		{"several aud without azp", testjwt.With(testjwt.Generic(), "azp", nil), "exists in the role's account", "client-"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := eval(t, stmt(`{}`), tc.claims, nil).NotChecked[0]
+			if !strings.Contains(got, tc.want) || strings.Contains(got, tc.without) {
+				t.Errorf("got %q, want it to contain %q and not %q", got, tc.want, tc.without)
+			}
+		})
+	}
+}

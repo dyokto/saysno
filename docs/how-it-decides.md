@@ -17,6 +17,7 @@ The explicit types come before the audience: a token can be addressed to STS and
 
 AWS ([condition operators](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html), [multiple keys and values](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-logic-multiple-context-keys-or-values.html), [set operators](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-single-vs-multi-valued-context-keys.html), [OIDC context keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif)):
 
+- A token with several `aud` values and no `azp` claim is denied before the policy is read: STS answers `InvalidIdentityToken`. With `azp`, STS matches that claim, not `aud`, against the IAM OIDC provider's client IDs, which saysno cannot see.
 - An explicit Deny that applies wins. Otherwise an Allow must apply.
 - Within a statement, all operators and all keys must hold (AND). Several values for one key are OR; for negated operators (`StringNotEquals`, `StringNotLike`, ...) they are NOR.
 - A key missing from the request context makes a condition false, except: negated operators and `ForAllValues:` are true, `...IfExists` is true, `Null` tests presence.

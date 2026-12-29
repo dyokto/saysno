@@ -1,0 +1,45 @@
+token  oidc  alg EdDSA  kid saysno-fixture-1
+  iss  https://login.example.com
+  sub  user-123
+  aud  client-a, client-b
+  email  dev@example.com
+preflight  UNCLEAR  ambiguous
+  no typ, issuer, audience or claim marks what kind of token this is
+  This could be an inbound token from an IdP the target has not been told
+  about, or a token meant for something else; the claims alone do not say.
+  Which issuer it came from and who verifies it decide.
+signature  NOT VERIFIED  pass --verify-jwks <url|file> to check it; the verdict below assumes the signature is valid
+target  aws-trust-policy  testdata/aws/trust-sub-only.json
+  1 statement(s); evaluated for sts:AssumeRoleWithWebIdentity
+
+token checks
+  PASS     exp
+           actual    "2026-12-03T09:01:00Z"
+  FAIL     azp (required with several aud values)
+           expected  "an azp claim"
+           actual    (none)
+           note      token has several aud values and no azp claim; STS rejects it
+                     with InvalidIdentityToken before it reads the trust policy.
+                     Request a token with one audience, or have the issuer set azp
+
+Statement[0]  Allow  applies
+  PASS     Principal.Federated
+           expected  "arn:aws:iam::111122223333:oidc-provider/login.example.com"
+           actual    "arn:aws:iam::<account>:oidc-provider/login.example.com"
+  PASS     Action
+           actual    "sts:AssumeRoleWithWebIdentity"
+  PASS     StringEquals login.example.com:sub
+           actual    "user-123"
+
+verdict  DENIED  azp (required with several aud values): token has several aud values and no azp claim; STS rejects it with InvalidIdentityToken before it reads the trust policy. Request a token with one audience, or have the issuer set azp
+
+likely fix
+  1. token has several aud values and no azp claim; STS rejects it with
+     InvalidIdentityToken before it reads the trust policy. Request a token with
+     one audience, or have the issuer set azp
+
+not checked (outside the inputs)
+  - that an IAM OIDC provider for login.example.com exists in the role's account
+  - resource control policies (RCPs) and the role's other settings; an RCP can
+    deny sts:AssumeRoleWithWebIdentity
+  - the token signature (no --verify-jwks)

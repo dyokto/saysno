@@ -3,6 +3,7 @@ package awspolicy
 import (
 	"strings"
 
+	"github.com/dyokto/saysno/internal/report"
 	"github.com/dyokto/saysno/internal/token"
 )
 
@@ -60,6 +61,36 @@ func mappedKey(suffix, provider string) bool {
 		return ok && org != "" && !strings.ContainsAny(org, "/?#")
 	}
 	return false
+}
+
+const audienceNote = "token has several aud values and no azp claim; STS rejects it with InvalidIdentityToken before it reads the trust policy"
+
+// CheckAudience applies the rule STS enforces before policy evaluation: "A
+// token with more than one aud value must contain an azp claim. Otherwise,
+// the request fails with InvalidIdentityToken."
+// https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif
+//
+// ok is false when the token does not have several audiences, so the rule
+// does not apply.
+func CheckAudience(tok *token.Token) (c report.Check, ok bool) {
+	aud, _ := tok.Audience()
+	if len(aud) < 2 {
+		return report.Check{}, false
+	}
+	c = report.Check{Kind: "audience", Label: "azp (required with several aud values)", Expected: []string{"an azp claim"}}
+	azp, has := tok.Claims["azp"]
+	if !has {
+		c.Status = report.Fail
+		c.Note = audienceNote + ". Request a token with one audience, or have the issuer set azp"
+		return c, true
+	}
+	s, isScalar := token.ScalarString(azp)
+	if !isScalar || s == "" {
+		c.Status, c.Note = report.Unknown, "azp claim is empty or not a string"
+		return c, true
+	}
+	c.Status, c.Actual = report.Pass, []string{s}
+	return c, true
 }
 
 // Context is the request context AWS STS builds for an
@@ -133,8 +164,12 @@ func (c *Context) lookupClaim(suffix string) KeyInfo {
 			}
 			return KeyInfo{State: Absent, Note: "token has no aud claim"}
 		}
-		if len(aud) != 1 {
-			return KeyInfo{State: Unknown, Values: aud, Note: "token has several audiences and no azp; AWS does not document which one :aud takes"}
+		if len(aud) == 0 {
+			return KeyInfo{State: Unknown, Note: "aud claim is an empty array"}
+		}
+		if len(aud) > 1 {
+			// CheckAudience denies such a token, so no value is made up here.
+			return KeyInfo{State: Unknown, Values: aud, Note: audienceNote}
 		}
 		return KeyInfo{State: Present, Values: aud, Source: "claim aud"}
 	case "oaud":

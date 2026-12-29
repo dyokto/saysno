@@ -117,6 +117,9 @@ func runCheck(ctx context.Context, args []string, env Env) int {
 		res.Target.Type = "aws-trust-policy"
 		res.Target.Detail = fmt.Sprintf("%d statement(s); evaluated for %s", len(p.Statements), awspolicy.ActionAssume)
 		res.Preflight = classify(tok, awsTarget(p))
+		if c, ok := awspolicy.CheckAudience(tok); ok {
+			res.Preconditions = append(res.Preconditions, c)
+		}
 		ev := awspolicy.Evaluate(p, tok, awspolicy.NewContext(tok, o.extra))
 		tv, reason = ev.Verdict, ev.Reason
 		res.Groups, res.Hints, res.NotChecked = ev.Groups, ev.Hints, ev.NotChecked
