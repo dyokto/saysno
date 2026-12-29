@@ -4,7 +4,7 @@
 
 - Decodes a JWT from GitHub Actions, GitLab CI/CD (`id_tokens`), a Kubernetes projected service account token, or any OIDC provider, and shows the claims the decision depends on.
 - Says when the token is not an inbound federation token at all: an AWS `GetWebIdentityToken` token, a WIMSE workload identity token, an access token, a JWT-SVID or a login ID token for another audience. This runs first in `check` and `decode` and reads only the header and claims ([how it decides](how-it-decides.md)).
-- Evaluates an AWS role trust policy the way STS does for `sts:AssumeRoleWithWebIdentity`: `Principal.Federated` against the token issuer, `Action` / `NotAction`, every condition key and operator, explicit Deny over Allow, and `sts:TagSession` when the token carries session tags.
+- Evaluates an AWS role trust policy the way STS does for `sts:AssumeRoleWithWebIdentity`: `Principal.Federated` against the token issuer, `Action` / `NotAction`, the condition keys and operators listed in [how it decides](how-it-decides.md), explicit Deny over Allow, and `sts:TagSession` when the token carries session tags.
 - Evaluates Entra federated identity credentials: exact issuer, subject and audience, and flexible credentials with a `claimsMatchingExpression`.
 - Explains the GitHub immutable subject change. Repositories created, renamed or transferred after 2026-07-15 send `sub` as `repo:OWNER@ID/REPO@ID:...`, so trust policies written for `repo:OWNER/REPO:...` stop matching. When that is the cause, `saysno` says so and prints the corrected pattern.
 - `saysno reverse` reads an AWS trust policy without a token and lists which subjects it accepts, flagging patterns that accept more than intended.
