@@ -100,6 +100,7 @@ func TestGolden(t *testing.T) {
 		{"aws-json", []string{"check", "--json", "--policy", "testdata/aws/trust-name-form.json", "testdata/tokens/github-immutable.jwt"}, 1},
 		{"aws-verified", []string{"check", "--verify-jwks", "testdata/jwks.json", "--policy", "testdata/aws/trust-immutable.json", "testdata/tokens/github-immutable.jwt"}, 0},
 		{"aws-outbound", []string{"check", "--policy", "testdata/aws/trust-immutable.json", "testdata/tokens/aws-outbound.jwt"}, 1},
+		{"aws-oaud-second-value", []string{"check", "--policy", "testdata/aws/trust-oaud.json", "testdata/tokens/generic.jwt"}, 1},
 		{"azure-wit", []string{"check", "--policy", "testdata/azure/fic-subject.json", "testdata/tokens/wit.jwt"}, 1},
 		{"azure-subject", []string{"check", "--policy", "testdata/azure/fic-subject.json", "testdata/tokens/github-azure.jwt"}, 1},
 		{"azure-flexible", []string{"check", "--policy", "testdata/azure/fic-flexible.json", "testdata/tokens/github-azure.jwt"}, 1},

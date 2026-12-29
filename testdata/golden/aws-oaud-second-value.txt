@@ -1,0 +1,44 @@
+token  oidc  alg EdDSA  kid saysno-fixture-1
+  iss  https://login.example.com
+  sub  user-123
+  aud  client-a, client-b
+  azp    client-a
+  email  dev@example.com
+preflight  inbound  from the claims only; not a signature or policy check
+  aud "client-a" is an audience the trust policy expects
+signature  NOT VERIFIED  pass --verify-jwks <url|file> to check it; the verdict below assumes the signature is valid
+target  aws-trust-policy  testdata/aws/trust-oaud.json
+  1 statement(s); evaluated for sts:AssumeRoleWithWebIdentity
+
+token checks
+  PASS     exp
+           actual    "2026-12-03T09:01:00Z"
+
+Statement[0]  Allow  does not apply
+  PASS     Principal.Federated
+           expected  "arn:aws:iam::111122223333:oidc-provider/login.example.com"
+           actual    "arn:aws:iam::<account>:oidc-provider/login.example.com"
+  PASS     Action
+           actual    "sts:AssumeRoleWithWebIdentity"
+  PASS     StringEquals login.example.com:aud
+           actual    "client-a"
+  FAIL     StringEquals login.example.com:oaud
+           expected  "client-b"
+           actual    "client-a"
+  PASS     StringEquals login.example.com:sub
+           actual    "user-123"
+
+verdict  DENIED  no Allow statement matches the token (implicit deny)
+
+likely fix
+  1. StringEquals login.example.com:oaud "client-b": the token's aud is
+     ["client-a", "client-b"], and :oaud holds only the first value, "client-a".
+     The order of aud values is not guaranteed; AWS says to use :oaud only when
+     aud has one value.
+
+not checked (outside the inputs)
+  - that an IAM OIDC provider for login.example.com exists in the role's account
+    and lists ["client-a", "client-b"] among its client IDs (audiences)
+  - resource control policies (RCPs) and the role's other settings; an RCP can
+    deny sts:AssumeRoleWithWebIdentity
+  - the token signature (no --verify-jwks)

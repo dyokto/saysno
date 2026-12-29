@@ -41,7 +41,7 @@ type KeyInfo struct {
 // https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif
 //
 // Default mapping (any OIDC provider): amr, aud (azp if set, else aud),
-// email, oaud (aud), sub.
+// email, oaud (the first aud value), sub.
 // GitHub (token.actions.githubusercontent.com) adds actor, actor_id,
 // job_workflow_ref, repository, repository_id, repository_owner_id,
 // workflow, ref, environment, enterprise_id.
@@ -142,7 +142,17 @@ func (c *Context) lookupClaim(suffix string) KeyInfo {
 		if !ok {
 			return KeyInfo{State: Absent, Note: "token has no usable aud claim"}
 		}
-		return KeyInfo{State: Present, Values: aud, Multi: len(aud) > 1, Source: "claim aud"}
+		if len(aud) == 0 {
+			return KeyInfo{State: Unknown, Note: "aud claim is an empty array"}
+		}
+		// Single-valued even when the claim is not: "If the aud claim has
+		// more than one value, oaud contains only the first value."
+		// https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif-oaud
+		src := "claim aud"
+		if len(aud) > 1 {
+			src = "claim aud (first value)"
+		}
+		return KeyInfo{State: Present, Values: aud[:1], Source: src}
 	case "amr":
 		v, has := c.tok.Claims["amr"]
 		if !has {

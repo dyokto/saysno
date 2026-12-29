@@ -182,6 +182,13 @@ func (e *evaluator) conditionHints(st Statement, c report.Check) []report.Hint {
 			msg += " aws-actions/configure-aws-credentials requests the audience sts.amazonaws.com unless its `audience` input is set; the value must also be a client ID of the IAM OIDC provider."
 		}
 		hs = append(hs, report.Hint{Kind: "audience", Message: msg})
+	case "oaud":
+		msg := fmt.Sprintf("%s: the token has %s.", where, quoteList(info.Values))
+		if aud, _ := e.tok.Audience(); len(aud) > 1 {
+			msg = fmt.Sprintf("%s: the token's aud is %s, and :oaud holds only the first value, %s. The order of aud values is not guaranteed; AWS says to use :oaud only when aud has one value.",
+				where, quoteList(aud), quoteList(info.Values))
+		}
+		hs = append(hs, report.Hint{Kind: "audience", Message: msg})
 	case "repository_id", "repository_owner_id", "actor_id", "enterprise_id":
 		hs = append(hs, report.Hint{Kind: "github_id", Message: fmt.Sprintf(
 			"%s: the token has %s. IDs change when a repository is deleted and re-created or a name is taken over by another account; they do not change on rename.", where, quoteList(info.Values))})

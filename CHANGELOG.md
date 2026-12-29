@@ -2,6 +2,11 @@
 
 All notable changes are listed here, breaking changes first. [docs/stability.md](docs/stability.md) says what counts as one.
 
+## Unreleased
+
+- AWS: `:oaud` holds only the first `aud` value, as AWS documents since 2026-12-23. A token with several audiences was allowed when a `ForAnyValue:` condition matched a later one; it is now denied, and a plain operator is evaluated instead of being cannot evaluate.
+- AWS: an `:oaud` condition and a token whose `aud` is an empty array no longer crash `check`.
+
 ## v1.0.0 (2026-12-24)
 
 - `reverse --json`: empty lists are `[]`. `accepts[].audiences` and `accepts[].subjects` were `null`; `accepts[].excluded`, `accepts[].other_conditions` and `denies` were left out.
