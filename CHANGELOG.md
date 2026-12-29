@@ -7,7 +7,7 @@ All notable changes are listed here, breaking changes first. [docs/stability.md]
 - AWS: a token with several `aud` values and no `azp` claim is denied. STS rejects it with `InvalidIdentityToken` before policy evaluation; saysno reported cannot evaluate, or allowed when the policy had no `:aud` condition.
 - AWS: "not checked" names the `azp` value when the token has one, since STS matches it against the provider's client IDs instead of `aud`.
 - AWS: `:oaud` holds only the first `aud` value, as AWS documents since 2026-12-23. A token with several audiences was allowed when a `ForAnyValue:` condition matched a later one; it is now denied, and a plain operator is evaluated instead of being cannot evaluate.
-- AWS: an `:oaud` condition and a token whose `aud` is an empty array no longer crash `check`.
+- AWS: an `:oaud` condition and a token whose `aud` is an empty array no longer crash `check`. An `aud` that is not a string or an array of strings makes `:oaud` cannot evaluate; it counted as missing, so `ForAllValues:` and `...IfExists` conditions passed.
 
 ## v1.0.0 (2026-12-24)
 

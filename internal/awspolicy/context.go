@@ -70,6 +70,9 @@ const audienceNote = "token has several aud values and no azp claim; STS rejects
 // the request fails with InvalidIdentityToken."
 // https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif
 //
+// It is a check on the token, not on the policy, so Evaluate does not apply
+// it: a caller of Evaluate must call CheckAudience too.
+//
 // ok is false when the token does not have several audiences, so the rule
 // does not apply.
 func CheckAudience(tok *token.Token) (c report.Check, ok bool) {
@@ -175,7 +178,10 @@ func (c *Context) lookupClaim(suffix string) KeyInfo {
 	case "oaud":
 		aud, ok := c.tok.Audience()
 		if !ok {
-			return KeyInfo{State: Absent, Note: "token has no usable aud claim"}
+			if _, has := c.tok.Claims["aud"]; has {
+				return KeyInfo{State: Unknown, Note: "aud claim is neither a string nor an array of strings"}
+			}
+			return KeyInfo{State: Absent, Note: "token has no aud claim"}
 		}
 		if len(aud) == 0 {
 			return KeyInfo{State: Unknown, Note: "aud claim is an empty array"}

@@ -310,3 +310,16 @@ func TestPreflightJSON(t *testing.T) {
 		})
 	}
 }
+
+// An azp that cannot be read must not leave a matching policy allowed.
+func TestSeveralAudUnreadableAzp(t *testing.T) {
+	repoRoot(t)
+	for _, azp := range []any{"", []any{"client-a"}} {
+		env, out, _ := testEnv("")
+		tok := testjwt.Sign(testjwt.With(testjwt.Generic(), "azp", azp))
+		code := Run(context.Background(), []string{"check", "--policy", "testdata/aws/trust-sub-only.json", tok}, env)
+		if code != ExitTrouble {
+			t.Errorf("azp %v: exit %d, want %d\n%s", azp, code, ExitTrouble, out)
+		}
+	}
+}

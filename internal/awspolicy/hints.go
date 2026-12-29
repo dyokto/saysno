@@ -222,7 +222,9 @@ func (e *evaluator) notChecked() []string {
 }
 
 // providerNotChecked names the claim STS matches against the provider's
-// client IDs: azp when the token has one, else its single aud.
+// client IDs: azp when the token has one, else its single aud. "If the azp
+// claim doesn't match a registered client ID, the request fails with
+// InvalidIdentityToken, even if the aud claim matches."
 // https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif
 func (e *evaluator) providerNotChecked() string {
 	msg := fmt.Sprintf("that an IAM OIDC provider for %s exists in the role's account", e.ctx.Provider)

@@ -125,6 +125,8 @@ func TestEvaluate(t *testing.T) {
 		{"aud uses azp when present", stmt(`{"StringEquals":{"` + k + `aud":"client-x"}}`), testjwt.With(gh, "azp", "client-x"), nil, allow},
 		{"aud ignores aud when azp present", stmt(`{"StringEquals":{"` + k + `aud":"sts.amazonaws.com"}}`), testjwt.With(gh, "azp", "client-x"), nil, deny},
 		{"oaud is the aud claim", stmt(`{"StringEquals":{"` + k + `oaud":"sts.amazonaws.com"}}`), testjwt.With(gh, "azp", "client-x"), nil, allow},
+		{"oaud ForAllValues with an unreadable aud", stmt(`{"ForAllValues:StringEquals":{"` + k + `oaud":"sts.amazonaws.com"}}`), testjwt.With(gh, "azp", "client-x", "aud", []any{"a", 1}), nil, unk},
+		{"oaud IfExists with an unreadable aud", stmt(`{"StringEqualsIfExists":{"` + k + `oaud":"sts.amazonaws.com"}}`), testjwt.With(gh, "azp", "client-x", "aud", []any{"a", 1}), nil, unk},
 		{"oaud with an empty aud array", stmt(`{"StringEquals":{"` + k + `oaud":"sts.amazonaws.com"}}`), testjwt.With(gh, "azp", "client-x", "aud", []any{}), nil, unk},
 		{"aud array of one", stmt(`{"StringEquals":{"` + k + `aud":"sts.amazonaws.com"}}`), testjwt.With(gh, "aud", []any{"sts.amazonaws.com"}), nil, allow},
 		{"aud several without azp", stmt(`{"StringEquals":{"` + k + `aud":"sts.amazonaws.com"}}`), testjwt.With(gh, "aud", []any{"a", "sts.amazonaws.com"}), nil, unk},
