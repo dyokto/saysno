@@ -2,7 +2,7 @@
 
 All notable changes are listed here, breaking changes first. [docs/stability.md](docs/stability.md) says what counts as one.
 
-## Unreleased
+## v1.0.1 (2026-12-29)
 
 - AWS: a token with several `aud` values and no `azp` claim is denied. STS rejects it with `InvalidIdentityToken` before policy evaluation; saysno reported cannot evaluate, or allowed when the policy had no `:aud` condition.
 - AWS: "not checked" names the `azp` value when the token has one, since STS matches it against the provider's client IDs instead of `aud`.
