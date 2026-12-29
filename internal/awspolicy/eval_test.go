@@ -125,6 +125,9 @@ func TestEvaluate(t *testing.T) {
 		{"aud uses azp when present", stmt(`{"StringEquals":{"` + k + `aud":"client-x"}}`), testjwt.With(gh, "azp", "client-x"), nil, allow},
 		{"aud ignores aud when azp present", stmt(`{"StringEquals":{"` + k + `aud":"sts.amazonaws.com"}}`), testjwt.With(gh, "azp", "client-x"), nil, deny},
 		{"oaud is the aud claim", stmt(`{"StringEquals":{"` + k + `oaud":"sts.amazonaws.com"}}`), testjwt.With(gh, "azp", "client-x"), nil, allow},
+		{"oaud ForAllValues with an unreadable aud", stmt(`{"ForAllValues:StringEquals":{"` + k + `oaud":"sts.amazonaws.com"}}`), testjwt.With(gh, "azp", "client-x", "aud", []any{"a", 1}), nil, unk},
+		{"oaud IfExists with an unreadable aud", stmt(`{"StringEqualsIfExists":{"` + k + `oaud":"sts.amazonaws.com"}}`), testjwt.With(gh, "azp", "client-x", "aud", []any{"a", 1}), nil, unk},
+		{"oaud with an empty aud array", stmt(`{"StringEquals":{"` + k + `oaud":"sts.amazonaws.com"}}`), testjwt.With(gh, "azp", "client-x", "aud", []any{}), nil, unk},
 		{"aud array of one", stmt(`{"StringEquals":{"` + k + `aud":"sts.amazonaws.com"}}`), testjwt.With(gh, "aud", []any{"sts.amazonaws.com"}), nil, allow},
 		{"aud several without azp", stmt(`{"StringEquals":{"` + k + `aud":"sts.amazonaws.com"}}`), testjwt.With(gh, "aud", []any{"a", "sts.amazonaws.com"}), nil, unk},
 		{"aud missing", stmt(`{"StringEquals":{"` + k + `aud":"sts.amazonaws.com"}}`), testjwt.With(gh, "aud", nil), nil, deny},
@@ -199,8 +202,9 @@ func TestEvaluateOtherIssuers(t *testing.T) {
 		{"eks namespace typo", pol(`{"StringEquals":{"` + prov + `:sub":"system:serviceaccount:payment:api"}}`), eks, deny},
 		{"GitHub-only key unmapped for EKS", pol(`{"StringEquals":{"` + prov + `:repository_id":"1"}}`), eks, deny},
 		{"generic azp", `{"Statement":{"Effect":"Allow","Principal":{"Federated":"arn:aws:iam::111122223333:oidc-provider/login.example.com"},"Action":"sts:AssumeRoleWithWebIdentity","Condition":{"StringEquals":{"login.example.com:aud":"client-a","login.example.com:email":"dev@example.com"}}}}`, testjwt.Generic(), allow},
-		{"generic oaud multivalued needs qualifier", `{"Statement":{"Effect":"Allow","Principal":{"Federated":"arn:aws:iam::111122223333:oidc-provider/login.example.com"},"Action":"sts:AssumeRoleWithWebIdentity","Condition":{"StringEquals":{"login.example.com:oaud":"client-b"}}}}`, testjwt.Generic(), unk},
-		{"generic oaud ForAnyValue", `{"Statement":{"Effect":"Allow","Principal":{"Federated":"arn:aws:iam::111122223333:oidc-provider/login.example.com"},"Action":"sts:AssumeRoleWithWebIdentity","Condition":{"ForAnyValue:StringEquals":{"login.example.com:oaud":"client-b"}}}}`, testjwt.Generic(), allow},
+		{"generic oaud is the first aud value", `{"Statement":{"Effect":"Allow","Principal":{"Federated":"arn:aws:iam::111122223333:oidc-provider/login.example.com"},"Action":"sts:AssumeRoleWithWebIdentity","Condition":{"StringEquals":{"login.example.com:oaud":"client-a"}}}}`, testjwt.Generic(), allow},
+		{"generic oaud is not the second aud value", `{"Statement":{"Effect":"Allow","Principal":{"Federated":"arn:aws:iam::111122223333:oidc-provider/login.example.com"},"Action":"sts:AssumeRoleWithWebIdentity","Condition":{"StringEquals":{"login.example.com:oaud":"client-b"}}}}`, testjwt.Generic(), deny},
+		{"generic oaud ForAnyValue sees only the first aud value", `{"Statement":{"Effect":"Allow","Principal":{"Federated":"arn:aws:iam::111122223333:oidc-provider/login.example.com"},"Action":"sts:AssumeRoleWithWebIdentity","Condition":{"ForAnyValue:StringEquals":{"login.example.com:oaud":"client-b"}}}}`, testjwt.Generic(), deny},
 		{"built-in provider name", `{"Statement":{"Effect":"Allow","Principal":{"Federated":"accounts.google.com"},"Action":"sts:AssumeRoleWithWebIdentity"}}`, testjwt.With(testjwt.Generic(), "iss", "https://accounts.google.com"), allow},
 	}
 	for _, tc := range cases {
@@ -305,5 +309,52 @@ func TestCircleCIProjectKeyEdges(t *testing.T) {
 	claims["oidc.circleci.com/project-id"] = "project-a"
 	if got := NewContext(decode(t, claims), nil).Lookup(key); got.State != Unmapped {
 		t.Errorf("issuer without https: %+v", got)
+	}
+}
+
+func TestCheckAudience(t *testing.T) {
+	several := []any{"client-a", "client-b"}
+	for _, tc := range []struct {
+		name    string
+		aud     any
+		azp     any
+		applies bool
+		want    report.Tri
+	}{
+		{"one aud", "client-a", nil, false, ""},
+		{"array of one", []any{"client-a"}, nil, false, ""},
+		{"no aud", nil, nil, false, ""},
+		{"empty array", []any{}, nil, false, ""},
+		{"several with azp", several, "client-a", true, report.Pass},
+		{"several without azp", several, nil, true, report.Fail},
+		{"several with an empty azp", several, "", true, report.Unknown},
+		{"several with a non-string azp", several, []any{"client-a"}, true, report.Unknown},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, ok := CheckAudience(decode(t, testjwt.With(testjwt.Generic(), "aud", tc.aud, "azp", tc.azp)))
+			if ok != tc.applies || c.Status != tc.want {
+				t.Errorf("applies %v status %q, want %v %q", ok, c.Status, tc.applies, tc.want)
+			}
+		})
+	}
+}
+
+func TestNotCheckedNamesTheMatchedClaim(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		claims        map[string]any
+		want, without string
+	}{
+		{"azp", testjwt.Generic(), `the azp claim "client-a"`, "client-b"},
+		{"single aud", testjwt.GitHub(), `lists "sts.amazonaws.com"`, "azp"},
+		{"unreadable azp", testjwt.With(testjwt.Generic(), "azp", []any{"client-a"}), "lists the token's azp", "client-"},
+		{"several aud without azp", testjwt.With(testjwt.Generic(), "azp", nil), "exists in the role's account", "client-"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := eval(t, stmt(`{}`), tc.claims, nil).NotChecked[0]
+			if !strings.Contains(got, tc.want) || strings.Contains(got, tc.without) {
+				t.Errorf("got %q, want it to contain %q and not %q", got, tc.want, tc.without)
+			}
+		})
 	}
 }

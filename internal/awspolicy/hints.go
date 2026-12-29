@@ -182,6 +182,13 @@ func (e *evaluator) conditionHints(st Statement, c report.Check) []report.Hint {
 			msg += " aws-actions/configure-aws-credentials requests the audience sts.amazonaws.com unless its `audience` input is set; the value must also be a client ID of the IAM OIDC provider."
 		}
 		hs = append(hs, report.Hint{Kind: "audience", Message: msg})
+	case "oaud":
+		msg := fmt.Sprintf("%s: the token has %s.", where, quoteList(info.Values))
+		if aud, _ := e.tok.Audience(); len(aud) > 1 {
+			msg = fmt.Sprintf("%s: the token's aud is %s, and :oaud holds only the first value, %s. The order of aud values is not guaranteed; AWS says to use :oaud only when aud has one value.",
+				where, quoteList(aud), quoteList(info.Values))
+		}
+		hs = append(hs, report.Hint{Kind: "audience", Message: msg})
 	case "repository_id", "repository_owner_id", "actor_id", "enterprise_id":
 		hs = append(hs, report.Hint{Kind: "github_id", Message: fmt.Sprintf(
 			"%s: the token has %s. IDs change when a repository is deleted and re-created or a name is taken over by another account; they do not change on rename.", where, quoteList(info.Values))})
@@ -207,12 +214,32 @@ func mappedAlternative(suffix string) string {
 }
 
 func (e *evaluator) notChecked() []string {
-	aud, _ := e.tok.Audience()
 	out := []string{
-		fmt.Sprintf("that an IAM OIDC provider for %s exists in the role's account and lists %s among its client IDs (audiences)", e.ctx.Provider, quoteList(aud)),
+		e.providerNotChecked(),
 		"resource control policies (RCPs) and the role's other settings; an RCP can deny " + ActionAssume,
 	}
 	return out
+}
+
+// providerNotChecked names the claim STS matches against the provider's
+// client IDs: azp when the token has one, else its single aud. "If the azp
+// claim doesn't match a registered client ID, the request fails with
+// InvalidIdentityToken, even if the aud claim matches."
+// https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html#condition-keys-wif
+func (e *evaluator) providerNotChecked() string {
+	msg := fmt.Sprintf("that an IAM OIDC provider for %s exists in the role's account", e.ctx.Provider)
+	if azp, has := e.tok.Claims["azp"]; has {
+		s, ok := token.ScalarString(azp)
+		if !ok || s == "" {
+			return msg + " and lists the token's azp among its client IDs"
+		}
+		return msg + fmt.Sprintf(" and lists the azp claim %q among its client IDs; STS does not match aud when azp is set", s)
+	}
+	aud, _ := e.tok.Audience()
+	if len(aud) != 1 {
+		return msg
+	}
+	return msg + fmt.Sprintf(" and lists %q among its client IDs (audiences)", aud[0])
 }
 
 func first(v []string) string {

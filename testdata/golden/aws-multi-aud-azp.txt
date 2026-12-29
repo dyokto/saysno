@@ -1,0 +1,39 @@
+token  oidc  alg EdDSA  kid saysno-fixture-1
+  iss  https://login.example.com
+  sub  user-123
+  aud  client-a, client-b
+  azp    client-a
+  email  dev@example.com
+preflight  UNCLEAR  ambiguous
+  no typ, issuer, audience or claim marks what kind of token this is
+  This could be an inbound token from an IdP the target has not been told
+  about, or a token meant for something else; the claims alone do not say.
+  Which issuer it came from and who verifies it decide.
+signature  NOT VERIFIED  pass --verify-jwks <url|file> to check it; the verdict below assumes the signature is valid
+target  aws-trust-policy  testdata/aws/trust-sub-only.json
+  1 statement(s); evaluated for sts:AssumeRoleWithWebIdentity
+
+token checks
+  PASS     exp
+           actual    "2026-12-03T09:01:00Z"
+  PASS     azp (required with several aud values)
+           actual    "client-a"
+
+Statement[0]  Allow  applies
+  PASS     Principal.Federated
+           expected  "arn:aws:iam::111122223333:oidc-provider/login.example.com"
+           actual    "arn:aws:iam::<account>:oidc-provider/login.example.com"
+  PASS     Action
+           actual    "sts:AssumeRoleWithWebIdentity"
+  PASS     StringEquals login.example.com:sub
+           actual    "user-123"
+
+verdict  ALLOWED  an Allow statement matches and no Deny statement does
+
+not checked (outside the inputs)
+  - that an IAM OIDC provider for login.example.com exists in the role's account
+    and lists the azp claim "client-a" among its client IDs; STS does not match
+    aud when azp is set
+  - resource control policies (RCPs) and the role's other settings; an RCP can
+    deny sts:AssumeRoleWithWebIdentity
+  - the token signature (no --verify-jwks)
