@@ -1,4 +1,6 @@
-<img src="https://raw.githubusercontent.com/dyokto/.github/main/assets/projects/saysno.png" width="96" alt="">
+<!-- site:skip -->
+<img src="https://raw.githubusercontent.com/dyokto/.github/main/assets/projects/saysno.png" alt="" width="150" align="right">
+<!-- /site:skip -->
 
 # saysno
 
