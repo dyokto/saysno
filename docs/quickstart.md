@@ -44,7 +44,7 @@ Check it is on your `PATH`. Release binaries and `go install` builds print their
 
 ```console
 $ saysno version
-saysno 1.0.1
+saysno 1.1.0
 ```
 
 ## Get the example files
@@ -124,14 +124,14 @@ Each release has a `checksums.txt` signed keylessly with cosign, an SPDX SBOM pe
 <!-- test: skip -->
 ```console
 $ cosign verify-blob \
-    --bundle saysno-1.0.1-checksums.txt.sigstore.json \
+    --bundle saysno-1.1.0-checksums.txt.sigstore.json \
     --certificate-identity-regexp '^https://github.com/dyokto/saysno/\.github/workflows/release\.yml@refs/tags/v' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-    saysno-1.0.1-checksums.txt
+    saysno-1.1.0-checksums.txt
 Verified OK
-$ sha256sum --ignore-missing -c saysno-1.0.1-checksums.txt
-saysno-1.0.1-linux-amd64.tar.gz: OK
-$ gh attestation verify saysno-1.0.1-linux-amd64.tar.gz -R dyokto/saysno
+$ sha256sum --ignore-missing -c saysno-1.1.0-checksums.txt
+saysno-1.1.0-linux-amd64.tar.gz: OK
+$ gh attestation verify saysno-1.1.0-linux-amd64.tar.gz -R dyokto/saysno
 ```
 
 ## Next
