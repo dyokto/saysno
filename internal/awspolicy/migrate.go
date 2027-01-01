@@ -2,6 +2,7 @@ package awspolicy
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/dyokto/saysno/internal/migrate"
@@ -20,16 +21,24 @@ func MigrationRules(p *Policy) []migrate.Rule {
 		}
 		pc := gh.principal(st.Principal)
 		if pc.Status == report.Fail {
+			if slices.ContainsFunc(st.Principal.Federated, func(f string) bool {
+				return strings.HasPrefix(strings.ToLower(providerOf(f)), gh.ctx.Provider+"/")
+			}) {
+				out = append(out, migrate.Rule{Name: statementName(st), Unknown: migrate.EnterpriseIssuer})
+			}
 			continue
 		}
 		r := migrate.Rule{Name: statementName(st), Deny: st.Effect == "Deny"}
 		rest := []string{fmt.Sprintf("%q", st.Principal.Federated), fmt.Sprint(st.Principal.Wildcard)}
 		var byRepo []Condition
+		never := false
 		for _, cd := range st.Conditions {
 			key := strings.ToLower(strings.TrimPrefix(strings.ToLower(cd.Key), strings.ToLower(gh.ctx.Provider)+":"))
 			if key == "sub" {
-				if cd.Base == "Null" {
-					continue // sub is present in both forms
+				if cd.Base == "Null" && gh.condition(cd).Status != report.Unknown {
+					// sub is always there, so "true" never holds.
+					never = never || strings.EqualFold(cd.Values[0], "true")
+					continue
 				}
 				mc, why := gh.migrationCondition(cd)
 				if why != "" {
@@ -38,18 +47,19 @@ func MigrationRules(p *Policy) []migrate.Rule {
 				r.Conditions = append(r.Conditions, mc)
 				continue
 			}
-			rest = append(rest, fmt.Sprintf("%s %s %q", cd.Operator, strings.ToLower(cd.Key), cd.Values))
+			rest = append(rest, fmt.Sprintf("%s %s %q", cd.Operator, strings.ToLower(cd.Key), slices.Sorted(slices.Values(cd.Values))))
 			switch key {
 			case "repository", "repository_id", "repository_owner_id":
 				byRepo = append(byRepo, cd)
 			}
 		}
-		if len(r.Conditions) == 0 {
+		if never || len(r.Conditions) == 0 {
 			continue
 		}
 		if pc.Status == report.Unknown {
 			r.Unknown = pc.Note
 		}
+		slices.Sort(rest[2:])
 		r.Rest = strings.Join(rest, "\n")
 		r.Applies = func(repo migrate.Repo) bool {
 			e := githubEvaluator(p, repo)

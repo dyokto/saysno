@@ -15,6 +15,10 @@ import (
 func MigrationRules(creds []Credential) []migrate.Rule {
 	var out []migrate.Rule
 	for i, c := range creds {
+		if strings.HasPrefix(c.Issuer, token.GitHubIssuer+"/") {
+			out = append(out, migrate.Rule{Name: groupName(i, c), Unknown: migrate.EnterpriseIssuer})
+			continue
+		}
 		if c.Issuer != token.GitHubIssuer {
 			continue
 		}

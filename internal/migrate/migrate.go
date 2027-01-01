@@ -19,6 +19,10 @@ import (
 	"github.com/dyokto/saysno/internal/glob"
 )
 
+// EnterpriseIssuer is the Unknown reason for a rule that trusts an issuer
+// under GitHub's (https://token.actions.githubusercontent.com/ENTERPRISE).
+const EnterpriseIssuer = "trusts an enterprise issuer of GitHub Actions; only https://token.actions.githubusercontent.com is compared"
+
 // Repo is a repository that will send immutable subjects.
 type Repo struct {
 	Owner, OwnerID string

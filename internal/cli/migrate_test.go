@@ -30,6 +30,7 @@ func TestMigrateInputs(t *testing.T) {
 		{"flexible, another repository", oneRepo, fic("claims['sub'] matches 'repo:octo-org/*' and claims['repository_id'] eq '7'"), 0, "0 break"},
 		{"flexible, rejected by Entra", oneRepo, fic("claims['sub'] matches 'repo:octo-org/*'"), 2, "UNKNOWN"},
 		{"flexible, not parsed", oneRepo, fic("claims['sub'] or"), 2, "UNKNOWN"},
+		{"enterprise issuer", oneRepo, strings.Replace(exact, `.com"`, `.com/octo"`, 1), 2, "UNKNOWN"},
 		{"not a policy", oneRepo, `{"a":1}`, 2, "UNKNOWN"},
 		{"not JSON", oneRepo, `{`, 2, "UNKNOWN"},
 		{"role without a policy", oneRepo, `{"Roles":[1]}`, 2, "Roles[0]"},

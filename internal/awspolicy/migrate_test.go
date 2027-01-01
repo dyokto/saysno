@@ -41,6 +41,11 @@ func st(effect string, conds ...string) string {
 	return string(b)
 }
 
+func withPrincipal(p string) string {
+	return strings.Replace(st("Allow", "StringLike sub repo:org/app:*"),
+		`{"Federated":"arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"}`, p, 1)
+}
+
 func TestMigration(t *testing.T) {
 	const ref = ":ref:refs/heads/main"
 	cases := []struct {
@@ -73,6 +78,15 @@ func TestMigration(t *testing.T) {
 		{"repository not given", []string{st("Allow", "StringEquals sub repo:org/other"+ref)}, []string{"not_listed repo:org/other" + ref + " "}},
 		{"customised template", []string{st("Allow", "StringLike sub repository_owner:org:*")}, []string{"cannot_evaluate repository_owner:org:* "}},
 		{"policy variable", []string{st("Allow", "StringLike sub repo:${aws:username}/app:*")}, []string{"cannot_evaluate  "}},
+		{"second statement in another order", []string{
+			st("Allow", "StringLike sub repo:org/app:*", "StringEquals aud a b", "StringEquals ref x"),
+			st("Allow", "StringEquals ref x", "StringEquals aud b a", "StringLike sub repo:org@1/app@2:*")}, nil},
+		{"sub must be missing", []string{st("Allow", "Null sub true", "StringLike sub repo:org/app:*")}, nil},
+		{"sub must be there", []string{st("Allow", "Null sub false", "StringLike sub repo:org/app:*")}, []string{"breaks repo:org/app:* repo:org@1/app@2:*"}},
+		{"unknown qualifier", []string{st("Allow", "ForSomeValues:StringLike sub repo:org/app:*")}, []string{"cannot_evaluate  "}},
+		{"every AWS principal", []string{withPrincipal(`{"AWS":"*"}`)}, []string{"cannot_evaluate  "}},
+		{"provider in another case", []string{withPrincipal(`{"Federated":"arn:aws:iam::111122223333:oidc-provider/Token.actions.githubusercontent.com"}`)}, []string{"cannot_evaluate  "}},
+		{"enterprise issuer", []string{withPrincipal(`{"Federated":"arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com/octo"}`)}, []string{"cannot_evaluate  "}},
 		{"unsupported operator", []string{st("Allow", "ArnLike sub repo:org/app:*")}, []string{"cannot_evaluate  "}},
 	}
 	for _, tc := range cases {
