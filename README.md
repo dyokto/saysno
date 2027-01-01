@@ -23,16 +23,16 @@ A check saysno cannot evaluate is reported as "cannot evaluate", never as allowe
 go install github.com/dyokto/saysno@latest
 ```
 
-Binaries for Linux and macOS are on the [releases page](https://github.com/dyokto/saysno/releases). Each comes with an SBOM, a cosign signature and build provenance. Only the [latest release](SECURITY.md#supported-versions) receives fixes. To check v1.0.1, download `saysno-1.0.1-checksums.txt`, its `.sigstore.json` bundle and your archive, then:
+Binaries for Linux and macOS are on the [releases page](https://github.com/dyokto/saysno/releases). Each comes with an SBOM, a cosign signature and build provenance. Only the [latest release](SECURITY.md#supported-versions) receives fixes. To check v1.1.0, download `saysno-1.1.0-checksums.txt`, its `.sigstore.json` bundle and your archive, then:
 
 ```bash
 cosign verify-blob \
-  --bundle saysno-1.0.1-checksums.txt.sigstore.json \
-  --certificate-identity https://github.com/dyokto/saysno/.github/workflows/release.yml@refs/tags/v1.0.1 \
+  --bundle saysno-1.1.0-checksums.txt.sigstore.json \
+  --certificate-identity https://github.com/dyokto/saysno/.github/workflows/release.yml@refs/tags/v1.1.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  saysno-1.0.1-checksums.txt
-sha256sum --ignore-missing -c saysno-1.0.1-checksums.txt
-gh attestation verify saysno-1.0.1-linux-amd64.tar.gz -R dyokto/saysno
+  saysno-1.1.0-checksums.txt
+sha256sum --ignore-missing -c saysno-1.1.0-checksums.txt
+gh attestation verify saysno-1.1.0-linux-amd64.tar.gz -R dyokto/saysno
 ```
 
 ## Try an AWS denial offline
