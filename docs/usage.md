@@ -181,3 +181,5 @@ testdata/migrate/policies/list-roles.json legacy
 - `WIDENS`: a Deny or an exclusion stops applying.
 - `NOT LISTED`: the pattern names a repository that is not in `--repos`.
 - `UNKNOWN`: not compared, with the reason.
+
+A statement without a `sub` condition is left out, because the switch does not affect it. If another condition cannot be evaluated, the statement is assumed to apply.
