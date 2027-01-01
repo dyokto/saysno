@@ -28,6 +28,8 @@ type Env struct {
 
 // Exit codes. check: 0 allowed, 1 denied, 2 cannot evaluate or usage error.
 // reverse: 0 no high or critical finding, 1 at least one, 2 error.
+// migrate: 0 nothing changes, 1 something breaks or widens, 2 something was
+// not checked, or error.
 const (
 	ExitOK      = 0
 	ExitDenied  = 1
@@ -39,6 +41,7 @@ const usage = `saysno: why did the cloud refuse this federated OIDC token?
 Usage:
   saysno check   --policy FILE [flags] [TOKEN]
   saysno reverse --policy FILE [--issuer github|gitlab|URL] [--json]
+  saysno migrate --repos FILE [--json] POLICY...
   saysno decode  [TOKEN]
   saysno version
 
@@ -57,8 +60,15 @@ check flags:
   --json                print saysno.result/v1 JSON
   --no-color            no ANSI colour (also NO_COLOR=1; colour is only used on a terminal)
 
+migrate lists what stops matching when repositories switch to immutable
+subjects (repo:OWNER@ID/REPO@ID:...). FILE is the output of
+"gh api orgs/ORG/repos --paginate". POLICY is a policy file, a directory of
+.json files, or "-" for stdin; "aws iam list-roles" output works too.
+
 Exit status (check): 0 allowed, 1 denied, 2 cannot evaluate or usage error.
 Exit status (reverse): 0 no high or critical finding, 1 at least one, 2 error.
+Exit status (migrate): 0 nothing changes, 1 something breaks or widens,
+2 something was not checked, or error.
 `
 
 // Run executes the command line and returns the exit status.
@@ -72,6 +82,8 @@ func Run(ctx context.Context, args []string, env Env) int {
 		return runCheck(ctx, args[1:], env)
 	case "reverse":
 		return runReverse(args[1:], env)
+	case "migrate":
+		return runMigrate(args[1:], env)
 	case "decode":
 		return runDecode(args[1:], env)
 	case "version", "--version", "-version":

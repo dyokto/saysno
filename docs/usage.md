@@ -15,6 +15,7 @@
 - It does not verify the token signature unless you pass `--verify-jwks`. Without it the output says `signature NOT VERIFIED` and the verdict assumes the signature is valid.
 - It does not evaluate GCP Workload Identity Federation attribute conditions (CEL).
 - `reverse` covers AWS trust policies only.
+- `migrate` compares the change of subject format only, not a new name after a rename or transfer. It does not know which repositories have already switched.
 
 ## Commands and flags
 
@@ -22,6 +23,7 @@
 saysno check   --policy trust.json token.jwt        # AWS trust policy
 saysno check   --policy fic.json   token.jwt        # Entra federated credential(s)
 saysno reverse --policy trust.json --issuer github  # what does this policy accept?
+saysno migrate --repos repos.json policies/         # what breaks with immutable subjects?
 saysno decode  token.jwt                            # claims as JSON, no evaluation
 ```
 
@@ -40,7 +42,7 @@ Flags for `check`:
 --no-color            no colour (also NO_COLOR=1; colour is only used on a terminal)
 ```
 
-Exit status of `check`: `0` allowed, `1` denied, `2` cannot evaluate or usage error. Exit status of `reverse`: `0` no high or critical finding, `1` at least one, `2` error.
+Exit status of `check`: `0` allowed, `1` denied, `2` cannot evaluate or usage error. Exit status of `reverse`: `0` no high or critical finding, `1` at least one, `2` error. Exit status of `migrate`: `0` nothing changes, `1` something breaks or widens, `2` something was not checked, or error.
 
 ### Getting the token in GitHub Actions
 
@@ -128,3 +130,56 @@ findings
   HIGH     Statement[0] OrgWide: sub pattern "repo:octo-org/*" accepts every repository of octo-org, including repositories created later, on any branch, tag, environment or pull_request run.
   ...
 ```
+
+### Example: before switching to immutable subjects
+
+`migrate` reads a list of repositories and any number of policies, and lists the subject patterns that stop matching when those repositories send `repo:OWNER@ID/REPO@ID:...`.
+
+```bash
+gh api orgs/octo-org/repos --paginate > repos.json
+aws iam list-roles > policies/roles.json
+saysno migrate --repos repos.json policies/
+```
+
+A policy argument is a file, a directory of `.json` files, or `-` for standard input.
+
+```text
+$ saysno migrate --repos testdata/migrate/repos.json testdata/migrate/policies
+2 repositories, 6 policies, 5 with GitHub Actions subjects
+
+testdata/migrate/policies/entra.json
+  BREAKS  Credential[0] github-main subject
+    has   repo:octo-org/deploy-app:ref:refs/heads/main
+    add   repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main
+    for   octo-org/deploy-app
+
+testdata/migrate/policies/list-roles.json deploy
+  BREAKS  Statement[0] Main StringLike
+    has   repo:octo-org/deploy-app:ref:refs/heads/main
+    add   repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main
+    for   octo-org/deploy-app
+
+testdata/migrate/policies/list-roles.json read-only
+  BREAKS  Statement[0] Org StringLike
+    has   repo:octo-org/*
+    add   repo:octo-org@1000001/*
+    for   octo-org/deploy-app, octo-org/website
+  WIDENS  Statement[1] NoPullRequests StringLike
+    has   repo:octo-org/website:pull_request
+    add   repo:octo-org@1000001/website@2000003:pull_request
+    for   octo-org/website
+
+testdata/migrate/policies/list-roles.json legacy
+  NOT LISTED  Statement[0] Old StringEquals
+    has   repo:octo-org/retired:ref:refs/heads/main
+    no repository in --repos matches
+
+3 break, 1 widen, 1 not checked
+```
+
+- `BREAKS`: a login that works today is refused. Add the new pattern next to the old one, switch, then remove the old one.
+- `WIDENS`: a Deny or an exclusion stops applying.
+- `NOT LISTED`: the pattern names a repository that is not in `--repos`.
+- `UNKNOWN`: not compared, with the reason.
+
+A statement without a `sub` condition is left out, because the switch does not affect it. If another condition cannot be evaluated, the statement is assumed to apply.

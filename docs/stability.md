@@ -6,7 +6,7 @@ saysno follows [Semantic Versioning](https://semver.org/).
 
 - Commands, flags, and the accepted token and policy inputs.
 - [Exit statuses](usage.md#commands-and-flags).
-- The JSON fields and their types in `saysno.result/v1`, `saysno.reverse/v1` and `saysno.decode/v1`. Empty lists are `[]`, not `null`.
+- The JSON fields and their types in `saysno.result/v1`, `saysno.reverse/v1`, `saysno.migrate/v1` and `saysno.decode/v1`. Empty lists are `[]`, not `null`.
 - These values:
 
 | Field | Values |
@@ -14,6 +14,7 @@ saysno follows [Semantic Versioning](https://semver.org/).
 | `verdict` | `allowed`, `denied`, `cannot_evaluate` |
 | `status`, `preflight.inbound` | `pass`, `fail`, `unknown` |
 | `findings[].severity` | `critical`, `high`, `medium`, `low` |
+| `findings[].effect` | `breaks`, `widens`, `not_listed`, `cannot_evaluate` |
 
 ## Can change in a minor release
 

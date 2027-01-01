@@ -1,7 +1,9 @@
 package glob
 
 import (
+	"math/rand/v2"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -85,4 +87,33 @@ func FuzzMatch(f *testing.F) {
 			t.Fatalf("Match(%q, %q) = %v, regexp says %v", p, s, got, want)
 		}
 	})
+}
+
+func TestAfterAndCovers(t *testing.T) {
+	rnd := rand.New(rand.NewPCG(1, 2))
+	word := func(alphabet string, n int) string {
+		b := make([]byte, rnd.IntN(n+1))
+		for i := range b {
+			b[i] = alphabet[rnd.IntN(len(alphabet))]
+		}
+		return string(b)
+	}
+	for range 50000 {
+		p, prefix, s := Compile(word("ab*?", 6)), word("ab", 3), word("ab", 4)
+		got := slices.ContainsFunc(p.After(prefix), func(q Pattern) bool { return q.Match(s) })
+		if want := p.Match(prefix + s); got != want {
+			t.Fatalf("%q after %q matches %q: %v, want %v", p, prefix, s, got, want)
+		}
+		if q := Compile(word("ab*?", 4)); p.Covers(q) && q.Match(s) && !p.Match(s) {
+			t.Fatalf("%q covers %q, but only the second matches %q", p, q, s)
+		}
+	}
+	for _, tc := range []struct {
+		p, q string
+		want bool
+	}{{"*", "a*b", true}, {"*b", "a*b", true}, {"a*", "a", true}, {"?", "a", true}, {"?", "*", false}, {"a", "a*", false}, {"*b", "*", false}} {
+		if got := Compile(tc.p).Covers(Compile(tc.q)); got != tc.want {
+			t.Errorf("%q covers %q: %v, want %v", tc.p, tc.q, got, tc.want)
+		}
+	}
 }

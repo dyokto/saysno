@@ -135,3 +135,70 @@ func (p Pattern) Match(s string) bool {
 func Match(pattern, s string) bool {
 	return Compile(pattern).Match(s)
 }
+
+// After returns what is left of p once it has consumed prefix: s matches one
+// of the returned patterns exactly when prefix+s matches p. It is empty when
+// no string that starts with prefix matches.
+func (p Pattern) After(prefix string) []Pattern {
+	at := make([]bool, len(p)+1)
+	at[0] = true
+	skipStars := func(at []bool) {
+		for i, e := range p {
+			if at[i] && e.Kind == Star {
+				at[i+1] = true
+			}
+		}
+	}
+	skipStars(at)
+	for _, r := range prefix {
+		next := make([]bool, len(p)+1)
+		for i, e := range p {
+			switch {
+			case !at[i]:
+			case e.Kind == Star:
+				next[i] = true
+			case e.Kind == One || e.Rune == r:
+				next[i+1] = true
+			}
+		}
+		skipStars(next)
+		at = next
+	}
+	var out []Pattern
+	for i, ok := range at {
+		if ok {
+			out = append(out, p[i:])
+		}
+	}
+	return out
+}
+
+// Covers reports whether p matches every string q matches. It can miss a
+// case where it does, and never claims one where it does not.
+func (p Pattern) Covers(q Pattern) bool {
+	pi, qi := 0, 0
+	starP, starQ := -1, 0
+	for qi < len(q) {
+		if pi < len(p) {
+			switch {
+			case p[pi].Kind == Star:
+				starP, starQ = pi, qi
+				pi++
+				continue
+			case p[pi] == q[qi], p[pi].Kind == One && q[qi].Kind == Lit:
+				pi++
+				qi++
+				continue
+			}
+		}
+		if starP < 0 {
+			return false
+		}
+		starQ++
+		pi, qi = starP+1, starQ
+	}
+	for pi < len(p) && p[pi].Kind == Star {
+		pi++
+	}
+	return pi == len(p)
+}

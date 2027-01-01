@@ -115,6 +115,9 @@ func TestGolden(t *testing.T) {
 		{"reverse-json", []string{"reverse", "--json", "--policy", "testdata/aws/trust-broad.json"}, 1},
 		{"reverse-broad", []string{"reverse", "--policy", "testdata/aws/trust-broad.json"}, 1},
 		{"reverse-immutable", []string{"reverse", "--policy", "testdata/aws/trust-immutable.json", "--issuer", "github"}, 0},
+		{"migrate", []string{"migrate", "--repos", "testdata/migrate/repos.json", "testdata/migrate/policies"}, 1},
+		{"migrate-json", []string{"migrate", "--json", "--repos", "testdata/migrate/repos.json", "testdata/migrate/policies"}, 1},
+		{"migrate-clean", []string{"migrate", "--repos", "testdata/migrate/repos.json", "testdata/aws/trust-immutable.json"}, 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
