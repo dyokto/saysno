@@ -72,6 +72,7 @@ Before you change a policy, compare the repository and branch in the token with 
 saysno check   --policy trust.json token.jwt        # AWS trust policy
 saysno check   --policy fic.json   token.jwt        # Entra federated credential(s)
 saysno reverse --policy trust.json --issuer github  # what does this policy accept?
+saysno migrate --repos repos.json policies/         # what breaks with immutable subjects?
 saysno decode  token.jwt                            # claims only
 ```
 

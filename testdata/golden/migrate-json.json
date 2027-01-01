@@ -1,0 +1,63 @@
+{
+  "schema": "saysno.migrate/v1",
+  "saysno_version": "test",
+  "repositories": 2,
+  "policies": 6,
+  "github_policies": 5,
+  "findings": [
+    {
+      "source": "testdata/migrate/policies/entra.json",
+      "rule": "Credential[0] github-main",
+      "effect": "breaks",
+      "operator": "subject",
+      "pattern": "repo:octo-org/deploy-app:ref:refs/heads/main",
+      "suggestion": "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main",
+      "repositories": [
+        "octo-org/deploy-app"
+      ]
+    },
+    {
+      "source": "testdata/migrate/policies/list-roles.json deploy",
+      "rule": "Statement[0] Main",
+      "effect": "breaks",
+      "operator": "StringLike",
+      "pattern": "repo:octo-org/deploy-app:ref:refs/heads/main",
+      "suggestion": "repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main",
+      "repositories": [
+        "octo-org/deploy-app"
+      ]
+    },
+    {
+      "source": "testdata/migrate/policies/list-roles.json read-only",
+      "rule": "Statement[0] Org",
+      "effect": "breaks",
+      "operator": "StringLike",
+      "pattern": "repo:octo-org/*",
+      "suggestion": "repo:octo-org@1000001/*",
+      "repositories": [
+        "octo-org/deploy-app",
+        "octo-org/website"
+      ]
+    },
+    {
+      "source": "testdata/migrate/policies/list-roles.json read-only",
+      "rule": "Statement[1] NoPullRequests",
+      "effect": "widens",
+      "operator": "StringLike",
+      "pattern": "repo:octo-org/website:pull_request",
+      "suggestion": "repo:octo-org@1000001/website@2000003:pull_request",
+      "repositories": [
+        "octo-org/website"
+      ]
+    },
+    {
+      "source": "testdata/migrate/policies/list-roles.json legacy",
+      "rule": "Statement[0] Old",
+      "effect": "not_listed",
+      "operator": "StringEquals",
+      "pattern": "repo:octo-org/retired:ref:refs/heads/main",
+      "repositories": [],
+      "note": "no repository in --repos matches"
+    }
+  ]
+}

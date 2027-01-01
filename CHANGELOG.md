@@ -2,6 +2,10 @@
 
 All notable changes are listed here, breaking changes first. [docs/stability.md](docs/stability.md) says what counts as one.
 
+## Unreleased
+
+- `saysno migrate` lists the AWS trust policy and Entra credential patterns that stop matching when GitHub repositories switch to immutable subjects, with the pattern to add.
+
 ## v1.0.1 (2026-12-29)
 
 - AWS: a token with several `aud` values and no `azp` claim is denied. STS rejects it with `InvalidIdentityToken` before policy evaluation; saysno reported cannot evaluate, or allowed when the policy had no `:aud` condition.

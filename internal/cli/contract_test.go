@@ -40,6 +40,14 @@ var contract = map[string]struct {
 			"findings:list", "findings.severity", "findings.statement", "findings.key", "findings.message",
 		},
 	},
+	"saysno.migrate/v1": {
+		[]string{"migrate", "--json", "--repos", "testdata/migrate/repos.json", "testdata/migrate/policies"},
+		[]string{
+			"schema", "saysno_version", "repositories:number", "policies:number", "github_policies:number", "findings:list",
+			"findings.source", "findings.rule", "findings.effect", "findings.operator", "findings.pattern", "findings.suggestion",
+			"findings.repositories:list", "findings.note",
+		},
+	},
 	"saysno.decode/v1": {
 		[]string{"decode", "testdata/tokens/github-immutable.jwt"},
 		[]string{
@@ -127,6 +135,7 @@ func TestJSONHasNoNull(t *testing.T) {
 		{"check", "--json", "--policy", "testdata/azure/fic-flexible.json", "testdata/tokens/gitlab.jwt"},
 		{"reverse", "--json", "--policy", "testdata/aws/trust-broad.json"},
 		{"reverse", "--json", "--issuer", "gitlab", "--policy", "testdata/aws/trust-immutable.json"},
+		{"migrate", "--json", "--repos", "testdata/migrate/repos.json", "testdata/migrate/policies"},
 		{"decode", "testdata/tokens/wit.jwt"},
 	} {
 		env, out, _ := testEnv("")

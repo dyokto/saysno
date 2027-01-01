@@ -1,0 +1,123 @@
+{
+  "Roles": [
+    {
+      "RoleName": "deploy",
+      "Arn": "arn:aws:iam::111122223333:role/deploy",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "Main",
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringLike": {
+                "token.actions.githubusercontent.com:sub": "repo:octo-org/deploy-app:ref:refs/heads/main"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "RoleName": "read-only",
+      "Arn": "arn:aws:iam::111122223333:role/read-only",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "Org",
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringLike": {
+                "token.actions.githubusercontent.com:sub": "repo:octo-org/*"
+              }
+            }
+          },
+          {
+            "Sid": "NoPullRequests",
+            "Effect": "Deny",
+            "Principal": {
+              "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringLike": {
+                "token.actions.githubusercontent.com:sub": "repo:octo-org/website:pull_request"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "RoleName": "ready",
+      "Arn": "arn:aws:iam::111122223333:role/ready",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "Both",
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringLike": {
+                "token.actions.githubusercontent.com:sub": [
+                  "repo:octo-org/website:*",
+                  "repo:octo-org@1000001/website@2000003:*"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "RoleName": "legacy",
+      "Arn": "arn:aws:iam::111122223333:role/legacy",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "Old",
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringEquals": {
+                "token.actions.githubusercontent.com:sub": "repo:octo-org/retired:ref:refs/heads/main"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "RoleName": "lambda",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "lambda.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      }
+    }
+  ]
+}

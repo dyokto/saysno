@@ -1,0 +1,30 @@
+2 repositories, 6 policies, 5 with GitHub Actions subjects
+
+testdata/migrate/policies/entra.json
+  BREAKS  Credential[0] github-main subject
+    has   repo:octo-org/deploy-app:ref:refs/heads/main
+    add   repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main
+    for   octo-org/deploy-app
+
+testdata/migrate/policies/list-roles.json deploy
+  BREAKS  Statement[0] Main StringLike
+    has   repo:octo-org/deploy-app:ref:refs/heads/main
+    add   repo:octo-org@1000001/deploy-app@2000002:ref:refs/heads/main
+    for   octo-org/deploy-app
+
+testdata/migrate/policies/list-roles.json read-only
+  BREAKS  Statement[0] Org StringLike
+    has   repo:octo-org/*
+    add   repo:octo-org@1000001/*
+    for   octo-org/deploy-app, octo-org/website
+  WIDENS  Statement[1] NoPullRequests StringLike
+    has   repo:octo-org/website:pull_request
+    add   repo:octo-org@1000001/website@2000003:pull_request
+    for   octo-org/website
+
+testdata/migrate/policies/list-roles.json legacy
+  NOT LISTED  Statement[0] Old StringEquals
+    has   repo:octo-org/retired:ref:refs/heads/main
+    no repository in --repos matches
+
+3 break, 1 widen, 1 not checked
